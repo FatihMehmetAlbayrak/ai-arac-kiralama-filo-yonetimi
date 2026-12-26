@@ -1,0 +1,22 @@
+## Visual Studio / .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+*.log
+
+## Secrets & local config (NEVER commit API keys or connection strings!)
+appsettings.json
+appsettings.Local.json
+.env
+
+## Local SQLite databases
+*.db
+*.db-shm
+*.db-wal
+
+## OS files
+Thumbs.db
+.DS_Store
