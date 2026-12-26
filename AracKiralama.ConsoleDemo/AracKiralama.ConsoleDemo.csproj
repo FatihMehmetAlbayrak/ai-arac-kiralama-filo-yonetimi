@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\AracKiralama.Entities\AracKiralama.Entities.csproj" />
+    <ProjectReference Include="..\AracKiralama.DataAccess\AracKiralama.DataAccess.csproj" />
+    <ProjectReference Include="..\AracKiralama.AI\AracKiralama.AI.csproj" />
+    <ProjectReference Include="..\AracKiralama.Business\AracKiralama.Business.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>
