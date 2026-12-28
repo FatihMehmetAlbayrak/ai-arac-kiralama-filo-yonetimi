@@ -1,8 +1,8 @@
-using System.Security.Cryptography;
-using System.Text;
 using AracKiralama.DataAccess.Context;
+using AracKiralama.DataAccess.Security;
 using AracKiralama.Entities.Enums;
 using AracKiralama.Entities.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace AracKiralama.DataAccess.Seed;
 
@@ -10,7 +10,10 @@ public static class DbInitializer
 {
     public static void Initialize(AracKiralamaDbContext context)
     {
-        context.Database.EnsureCreated();
+        if (context.Database.GetMigrations().Any())
+            context.Database.Migrate();
+        else
+            context.Database.EnsureCreated();
 
         if (context.Subeler.Any())
             return;
@@ -24,14 +27,14 @@ public static class DbInitializer
         var admin = new Kullanici
         {
             KullaniciAdi = "admin",
-            SifreHash = HashPassword("admin123"),
+            SifreHash = PasswordHasher.Hash("admin123"),
             AdSoyad = "Sistem Yöneticisi",
             Rol = KullaniciRolu.Admin
         };
         var personel = new Kullanici
         {
             KullaniciAdi = "personel",
-            SifreHash = HashPassword("personel123"),
+            SifreHash = PasswordHasher.Hash("personel123"),
             AdSoyad = "Kiralama Uzmanı",
             Rol = KullaniciRolu.Personel
         };
@@ -143,9 +146,5 @@ public static class DbInitializer
         context.SaveChanges();
     }
 
-    public static string HashPassword(string plainPassword)
-    {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes($"AracKiralama::{plainPassword}"));
-        return Convert.ToHexString(bytes);
-    }
+    public static string HashPassword(string plainPassword) => PasswordHasher.Hash(plainPassword);
 }
