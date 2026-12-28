@@ -1,6 +1,8 @@
 using AracKiralama.AI.Models;
+using AracKiralama.Business.Dtos;
 using AracKiralama.DataAccess.Context;
-using AracKiralama.DataAccess.Seed;
+using AracKiralama.DataAccess.Repositories;
+using AracKiralama.DataAccess.Security;
 using AracKiralama.Entities.Enums;
 using AracKiralama.Entities.Exceptions;
 using AracKiralama.Entities.Models;
@@ -15,11 +17,11 @@ public interface IAuthService
 
 public class AuthService : IAuthService
 {
-    private readonly AracKiralamaDbContext _context;
+    private readonly IRepository<Kullanici> _kullaniciRepo;
 
-    public AuthService(AracKiralamaDbContext context)
+    public AuthService(AracKiralamaDbContext context, IRepository<Kullanici>? kullaniciRepo = null)
     {
-        _context = context;
+        _kullaniciRepo = kullaniciRepo ?? new EfRepository<Kullanici>(context);
     }
 
     public Kullanici? GirisYap(string kullaniciAdi, string sifre)
@@ -27,16 +29,21 @@ public class AuthService : IAuthService
         if (string.IsNullOrWhiteSpace(kullaniciAdi) || string.IsNullOrWhiteSpace(sifre))
             return null;
 
-        var hash = DbInitializer.HashPassword(sifre);
-        return _context.Kullanicilar
-            .AsNoTracking()
-            .FirstOrDefault(k => k.KullaniciAdi == kullaniciAdi.Trim() && k.SifreHash == hash);
+        var kullanici = _kullaniciRepo
+            .Find(k => k.KullaniciAdi == kullaniciAdi.Trim())
+            .FirstOrDefault();
+
+        if (kullanici is null)
+            return null;
+
+        return PasswordHasher.Verify(sifre, kullanici.SifreHash) ? kullanici : null;
     }
 }
 
 public interface IAracService
 {
     List<Arac> TumunuGetir();
+    List<AracListDto> ListeDtoGetir();
     List<Arac> MusaitAraclariGetir();
     List<Arac> BakimYaklasanlariGetir(int uyariEsigiKm = 1500);
     Arac? IdIleGetir(int id);
@@ -48,14 +55,36 @@ public interface IAracService
 public class AracService : IAracService
 {
     private readonly AracKiralamaDbContext _context;
+    private readonly IRepository<Arac> _aracRepo;
 
-    public AracService(AracKiralamaDbContext context)
+    public AracService(AracKiralamaDbContext context, IRepository<Arac>? aracRepo = null)
     {
         _context = context;
+        _aracRepo = aracRepo ?? new EfRepository<Arac>(context);
     }
 
     public List<Arac> TumunuGetir() =>
         _context.Araclar.Include(a => a.Sube).AsNoTracking().OrderBy(a => a.Plaka).ToList();
+
+    public List<AracListDto> ListeDtoGetir() =>
+        TumunuGetir()
+            .Select(a => new AracListDto
+            {
+                Id = a.Id,
+                Plaka = a.Plaka,
+                AracTipi = a.AracTipiAdi,
+                MarkaModel = $"{a.Marka} {a.Model}",
+                Yil = a.Yil,
+                SubeAdi = a.Sube?.SubeAdi ?? "-",
+                YakitTuru = a.YakitTuru.ToString(),
+                VitesTuru = a.VitesTuru.ToString(),
+                GunlukBazUcret = a.GunlukBazUcret,
+                GuncelKm = a.GuncelKm,
+                SonrakiBakimKm = a.SonrakiBakimKm,
+                Durum = a.Durum.ToString(),
+                BakimYaklasti = a.BakimGerekliMi()
+            })
+            .ToList();
 
     public List<Arac> MusaitAraclariGetir() =>
         _context.Araclar.Include(a => a.Sube)
@@ -77,29 +106,23 @@ public class AracService : IAracService
 
     public void Ekle(Arac arac)
     {
-        if (_context.Araclar.Any(a => a.Plaka == arac.Plaka))
+        if (_aracRepo.Find(a => a.Plaka == arac.Plaka).Count > 0)
             throw new GecersizIslemException($"'{arac.Plaka}' plakalı araç zaten kayıtlı.");
 
-        _context.Araclar.Add(arac);
-        _context.SaveChanges();
+        _aracRepo.Add(arac);
     }
 
-    public void Guncelle(Arac arac)
-    {
-        _context.Araclar.Update(arac);
-        _context.SaveChanges();
-    }
+    public void Guncelle(Arac arac) => _aracRepo.Update(arac);
 
     public void Sil(int id)
     {
-        var arac = _context.Araclar.Find(id)
+        _ = _aracRepo.GetById(id)
             ?? throw new GecersizIslemException("Silinecek araç bulunamadı.");
 
         if (_context.Kiralamalar.Any(k => k.AracId == id && k.Durum == KiralamaDurumu.Aktif))
             throw new GecersizIslemException("Aktif kiralaması olan araç silinemez.");
 
-        _context.Araclar.Remove(arac);
-        _context.SaveChanges();
+        _aracRepo.Delete(id);
     }
 }
 
@@ -114,46 +137,43 @@ public interface IMusteriService
 public class MusteriService : IMusteriService
 {
     private readonly AracKiralamaDbContext _context;
+    private readonly IRepository<Musteri> _musteriRepo;
 
-    public MusteriService(AracKiralamaDbContext context)
+    public MusteriService(AracKiralamaDbContext context, IRepository<Musteri>? musteriRepo = null)
     {
         _context = context;
+        _musteriRepo = musteriRepo ?? new EfRepository<Musteri>(context);
     }
 
     public List<Musteri> TumunuGetir() =>
-        _context.Musteriler.AsNoTracking().OrderBy(m => m.AdSoyad).ToList();
+        _musteriRepo.GetAll().OrderBy(m => m.AdSoyad).ToList();
 
     public void Ekle(Musteri musteri)
     {
-        if (_context.Musteriler.Any(m => m.TcKimlikNo == musteri.TcKimlikNo))
+        if (_musteriRepo.Find(m => m.TcKimlikNo == musteri.TcKimlikNo).Count > 0)
             throw new GecersizIslemException("Bu TC Kimlik Numarası ile kayıtlı müşteri zaten var.");
 
-        _context.Musteriler.Add(musteri);
-        _context.SaveChanges();
+        _musteriRepo.Add(musteri);
     }
 
-    public void Guncelle(Musteri musteri)
-    {
-        _context.Musteriler.Update(musteri);
-        _context.SaveChanges();
-    }
+    public void Guncelle(Musteri musteri) => _musteriRepo.Update(musteri);
 
     public void Sil(int id)
     {
-        var musteri = _context.Musteriler.Find(id)
+        _ = _musteriRepo.GetById(id)
             ?? throw new GecersizIslemException("Silinecek müşteri bulunamadı.");
 
         if (_context.Kiralamalar.Any(k => k.MusteriId == id && k.Durum == KiralamaDurumu.Aktif))
             throw new GecersizIslemException("Aktif kiralaması olan müşteri silinemez.");
 
-        _context.Musteriler.Remove(musteri);
-        _context.SaveChanges();
+        _musteriRepo.Delete(id);
     }
 }
 
 public interface IKiralamaService
 {
     List<Kiralama> TumunuGetir();
+    List<KiralamaListDto> ListeDtoGetir();
     Kiralama KiralamaOlustur(int aracId, int musteriId, int kullaniciId, DateTime baslangic, DateTime bitis, int gunlukKmLimiti = 300);
     Kiralama RezervasyonTeslimEt(int kiralamaId);
     Kiralama AracTeslimAl(int kiralamaId, int donusKm, string hasarNotu = "", DateTime? gercekTeslimTarihi = null, decimal hasarKesintisi = 0m, decimal kmAsimBirimUcreti = 4.50m);
@@ -176,6 +196,27 @@ public class KiralamaService : IKiralamaService
             .Include(k => k.Kullanici)
             .AsNoTracking()
             .OrderByDescending(k => k.BaslangicTarihi)
+            .ToList();
+
+    public List<KiralamaListDto> ListeDtoGetir() =>
+        TumunuGetir()
+            .Select(k => new KiralamaListDto
+            {
+                Id = k.Id,
+                Plaka = k.Arac?.Plaka ?? "-",
+                AracBilgi = k.Arac is null ? "-" : $"{k.Arac.Marka} {k.Arac.Model}",
+                MusteriAdSoyad = k.Musteri?.AdSoyad ?? "-",
+                PersonelAdSoyad = k.Kullanici?.AdSoyad ?? "-",
+                BaslangicTarihi = k.BaslangicTarihi,
+                PlanlananBitisTarihi = k.PlanlananBitisTarihi,
+                GercekTeslimTarihi = k.GercekTeslimTarihi,
+                ToplamTutar = k.ToplamTutar,
+                EkUcretler = k.GecikmeUcreti + k.KmAsimUcreti + k.HasarKesintisi,
+                GenelToplam = k.GenelToplam,
+                Depozito = k.Depozito,
+                DepozitoIadeEdildi = k.DepozitoIadeEdildi,
+                Durum = k.Durum.ToString()
+            })
             .ToList();
 
     public Kiralama KiralamaOlustur(int aracId, int musteriId, int kullaniciId, DateTime baslangic, DateTime bitis, int gunlukKmLimiti = 300)

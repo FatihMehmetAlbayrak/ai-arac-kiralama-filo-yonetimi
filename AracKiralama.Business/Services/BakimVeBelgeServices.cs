@@ -1,4 +1,6 @@
+using AracKiralama.Business.Dtos;
 using AracKiralama.DataAccess.Context;
+using AracKiralama.DataAccess.Repositories;
 using AracKiralama.Entities.Enums;
 using AracKiralama.Entities.Exceptions;
 using AracKiralama.Entities.Models;
@@ -21,6 +23,7 @@ public class KiralamaBakiyeDto
 public interface IBakimService
 {
     List<BakimKaydi> TumunuGetir();
+    List<BakimListDto> ListeDtoGetir();
     List<BakimKaydi> AracaGoreGetir(int aracId);
     BakimKaydi BakimBaslat(int aracId, BakimIslemTuru islemTuru, string servisAdi, string aciklama, decimal tahminiMaliyet = 0m);
     BakimKaydi BakimTamamla(int bakimKaydiId, decimal gercekMaliyet, int yeniSonrakiBakimKmAraligi = 15000, string? aciklama = null);
@@ -30,10 +33,12 @@ public interface IBakimService
 public class BakimService : IBakimService
 {
     private readonly AracKiralamaDbContext _context;
+    private readonly IRepository<BakimKaydi> _bakimRepo;
 
-    public BakimService(AracKiralamaDbContext context)
+    public BakimService(AracKiralamaDbContext context, IRepository<BakimKaydi>? bakimRepo = null)
     {
         _context = context;
+        _bakimRepo = bakimRepo ?? new EfRepository<BakimKaydi>(context);
     }
 
     public List<BakimKaydi> TumunuGetir() =>
@@ -41,6 +46,23 @@ public class BakimService : IBakimService
             .Include(b => b.Arac)
             .AsNoTracking()
             .OrderByDescending(b => b.BakimTarihi)
+            .ToList();
+
+    public List<BakimListDto> ListeDtoGetir() =>
+        TumunuGetir()
+            .Select(b => new BakimListDto
+            {
+                Id = b.Id,
+                Plaka = b.Arac?.Plaka ?? "-",
+                AracBilgi = b.Arac is null ? "-" : $"{b.Arac.Marka} {b.Arac.Model}",
+                BakimTarihi = b.BakimTarihi,
+                IslemTuru = b.IslemTuru.ToString(),
+                YapilanKm = b.YapilanKm,
+                Maliyet = b.Maliyet,
+                ServisAdi = b.ServisAdi,
+                TamamlandiMi = b.TamamlandiMi,
+                TamamlanmaTarihi = b.TamamlanmaTarihi
+            })
             .ToList();
 
     public List<BakimKaydi> AracaGoreGetir(int aracId) =>
@@ -109,30 +131,32 @@ public class BakimService : IBakimService
 
     public void Sil(int bakimKaydiId)
     {
-        var kayit = _context.BakimKayitlari.Find(bakimKaydiId)
+        _ = _bakimRepo.GetById(bakimKaydiId)
             ?? throw new GecersizIslemException("Silinecek bakım kaydı bulunamadı.");
 
-        _context.BakimKayitlari.Remove(kayit);
-        _context.SaveChanges();
+        _bakimRepo.Delete(bakimKaydiId);
     }
 }
 
 public interface IOdemeService
 {
     List<Odeme> TumunuGetir();
+    List<OdemeListDto> ListeDtoGetir();
     List<Odeme> KiralamaOdemeleriniGetir(int kiralamaId);
     Odeme OdemeAl(int kiralamaId, decimal tutar, OdemeYontemi yontem, OdemeTipi tip = OdemeTipi.KiraOdemesi, string aciklama = "");
-    Odeme DepozitoIadeEt(int kiralamaId, OdemeYontemi yontem, decimal hasarKesintisi = 0m, string aciklama = "");
+    Odeme? DepozitoIadeEt(int kiralamaId, OdemeYontemi yontem, decimal hasarKesintisi = 0m, string aciklama = "");
     KiralamaBakiyeDto KiralamaBakiyesiGetir(int kiralamaId);
 }
 
 public class OdemeService : IOdemeService
 {
     private readonly AracKiralamaDbContext _context;
+    private readonly IRepository<Odeme> _odemeRepo;
 
-    public OdemeService(AracKiralamaDbContext context)
+    public OdemeService(AracKiralamaDbContext context, IRepository<Odeme>? odemeRepo = null)
     {
         _context = context;
+        _odemeRepo = odemeRepo ?? new EfRepository<Odeme>(context);
     }
 
     public List<Odeme> TumunuGetir() =>
@@ -140,6 +164,21 @@ public class OdemeService : IOdemeService
             .Include(o => o.Kiralama)
             .AsNoTracking()
             .OrderByDescending(o => o.OdemeTarihi)
+            .ToList();
+
+    public List<OdemeListDto> ListeDtoGetir() =>
+        _odemeRepo.GetAll()
+            .OrderByDescending(o => o.OdemeTarihi)
+            .Select(o => new OdemeListDto
+            {
+                Id = o.Id,
+                KiralamaId = o.KiralamaId,
+                OdemeTarihi = o.OdemeTarihi,
+                OdemeTipi = o.OdemeTipi.ToString(),
+                OdemeYontemi = o.OdemeYontemi.ToString(),
+                Tutar = o.Tutar,
+                Aciklama = o.Aciklama
+            })
             .ToList();
 
     public List<Odeme> KiralamaOdemeleriniGetir(int kiralamaId) =>
@@ -172,7 +211,7 @@ public class OdemeService : IOdemeService
         return odeme;
     }
 
-    public Odeme DepozitoIadeEt(int kiralamaId, OdemeYontemi yontem, decimal hasarKesintisi = 0m, string aciklama = "")
+    public Odeme? DepozitoIadeEt(int kiralamaId, OdemeYontemi yontem, decimal hasarKesintisi = 0m, string aciklama = "")
     {
         var kiralama = _context.Kiralamalar.Find(kiralamaId)
             ?? throw new GecersizIslemException("Kiralama kaydı bulunamadı.");
@@ -203,20 +242,18 @@ public class OdemeService : IOdemeService
             });
         }
 
-        var iadeKaydi = new Odeme
-        {
-            KiralamaId = kiralamaId,
-            Tutar = iadeTutari > 0 ? iadeTutari : 0.01m,
-            OdemeTarihi = DateTime.Now,
-            OdemeYontemi = yontem,
-            OdemeTipi = OdemeTipi.DepozitoIadesi,
-            Aciklama = iadeTutari > 0
-                ? $"Depozito iadesi ({iadeTutari:N2} ₺)"
-                : "Depozitonun tamamı hasar kesintisi olarak tutuldu."
-        };
-
+        Odeme? iadeKaydi = null;
         if (iadeTutari > 0)
         {
+            iadeKaydi = new Odeme
+            {
+                KiralamaId = kiralamaId,
+                Tutar = iadeTutari,
+                OdemeTarihi = DateTime.Now,
+                OdemeYontemi = yontem,
+                OdemeTipi = OdemeTipi.DepozitoIadesi,
+                Aciklama = $"Depozito iadesi ({iadeTutari:N2} ₺)"
+            };
             _context.Odemeler.Add(iadeKaydi);
         }
 
@@ -256,6 +293,7 @@ public class OdemeService : IOdemeService
 public interface IBelgeUyarisiService
 {
     List<BelgeUyarisi> TumunuGetir();
+    List<BelgeListDto> ListeDtoGetir();
     List<BelgeUyarisi> YaklasanUyarilariGetir(int gunEsigi = 30);
     List<BelgeUyarisi> SuresiDolanlariGetir();
     void Ekle(BelgeUyarisi belge);
@@ -266,10 +304,12 @@ public interface IBelgeUyarisiService
 public class BelgeUyarisiService : IBelgeUyarisiService
 {
     private readonly AracKiralamaDbContext _context;
+    private readonly IRepository<BelgeUyarisi> _belgeRepo;
 
-    public BelgeUyarisiService(AracKiralamaDbContext context)
+    public BelgeUyarisiService(AracKiralamaDbContext context, IRepository<BelgeUyarisi>? belgeRepo = null)
     {
         _context = context;
+        _belgeRepo = belgeRepo ?? new EfRepository<BelgeUyarisi>(context);
     }
 
     public List<BelgeUyarisi> TumunuGetir() =>
@@ -277,6 +317,21 @@ public class BelgeUyarisiService : IBelgeUyarisiService
             .Include(b => b.Arac)
             .AsNoTracking()
             .OrderBy(b => b.BitisTarihi)
+            .ToList();
+
+    public List<BelgeListDto> ListeDtoGetir() =>
+        TumunuGetir()
+            .Select(b => new BelgeListDto
+            {
+                Id = b.Id,
+                Plaka = b.Arac?.Plaka ?? "-",
+                AracBilgi = b.Arac is null ? "-" : $"{b.Arac.Marka} {b.Arac.Model}",
+                BelgeTipi = b.BelgeTipi.ToString(),
+                BaslangicTarihi = b.BaslangicTarihi,
+                BitisTarihi = b.BitisTarihi,
+                KalanGun = b.KalanGun,
+                Ucret = b.Ucret
+            })
             .ToList();
 
     public List<BelgeUyarisi> YaklasanUyarilariGetir(int gunEsigi = 30) =>
@@ -321,11 +376,10 @@ public class BelgeUyarisiService : IBelgeUyarisiService
 
     public void Sil(int belgeId)
     {
-        var belge = _context.BelgeUyarilari.Find(belgeId)
+        _ = _belgeRepo.GetById(belgeId)
             ?? throw new GecersizIslemException("Silinecek belge kaydı bulunamadı.");
 
-        _context.BelgeUyarilari.Remove(belge);
-        _context.SaveChanges();
+        _belgeRepo.Delete(belgeId);
     }
 }
 
@@ -342,40 +396,36 @@ public interface ISubeService
 public class SubeService : ISubeService
 {
     private readonly AracKiralamaDbContext _context;
+    private readonly IRepository<Sube> _subeRepo;
 
-    public SubeService(AracKiralamaDbContext context)
+    public SubeService(AracKiralamaDbContext context, IRepository<Sube>? subeRepo = null)
     {
         _context = context;
+        _subeRepo = subeRepo ?? new EfRepository<Sube>(context);
     }
 
     public List<Sube> TumunuGetir() =>
-        _context.Subeler.AsNoTracking().OrderBy(s => s.Sehir).ThenBy(s => s.SubeAdi).ToList();
+        _subeRepo.GetAll().OrderBy(s => s.Sehir).ThenBy(s => s.SubeAdi).ToList();
 
     public void Ekle(Sube sube)
     {
-        if (_context.Subeler.Any(s => s.SubeAdi == sube.SubeAdi && s.Sehir == sube.Sehir))
+        if (_subeRepo.Find(s => s.SubeAdi == sube.SubeAdi && s.Sehir == sube.Sehir).Count > 0)
             throw new GecersizIslemException($"'{sube.Sehir}' şehrinde '{sube.SubeAdi}' adlı şube zaten mevcut.");
 
-        _context.Subeler.Add(sube);
-        _context.SaveChanges();
+        _subeRepo.Add(sube);
     }
 
-    public void Guncelle(Sube sube)
-    {
-        _context.Subeler.Update(sube);
-        _context.SaveChanges();
-    }
+    public void Guncelle(Sube sube) => _subeRepo.Update(sube);
 
     public void Sil(int subeId)
     {
-        var sube = _context.Subeler.Find(subeId)
+        _ = _subeRepo.GetById(subeId)
             ?? throw new GecersizIslemException("Silinecek şube bulunamadı.");
 
         if (_context.Araclar.Any(a => a.SubeId == subeId))
             throw new GecersizIslemException("İçinde kayıtlı araç bulunan şube silinemez. Önce araçları başka şubeye transfer edin.");
 
-        _context.Subeler.Remove(sube);
-        _context.SaveChanges();
+        _subeRepo.Delete(subeId);
     }
 
     public void AracTransferEt(int aracId, int hedefSubeId)
@@ -414,10 +464,12 @@ public interface IAiSorguService
 public class AiSorguService : IAiSorguService
 {
     private readonly AracKiralamaDbContext _context;
+    private readonly IRepository<AiSorgu> _aiRepo;
 
-    public AiSorguService(AracKiralamaDbContext context)
+    public AiSorguService(AracKiralamaDbContext context, IRepository<AiSorgu>? aiRepo = null)
     {
         _context = context;
+        _aiRepo = aiRepo ?? new EfRepository<AiSorgu>(context);
     }
 
     public AiSorgu Kaydet(int kullaniciId, AiOzellikTipi ozellikTipi, string soru, string yanit)
@@ -431,8 +483,7 @@ public class AiSorguService : IAiSorguService
             Yanit = yanit?.Trim() ?? string.Empty
         };
 
-        _context.AiSorgulari.Add(kayit);
-        _context.SaveChanges();
+        _aiRepo.Add(kayit);
         return kayit;
     }
 
@@ -444,18 +495,15 @@ public class AiSorguService : IAiSorguService
             .ToList();
 
     public List<AiSorgu> KullaniciGecmisiGetir(int kullaniciId) =>
-        _context.AiSorgulari
-            .AsNoTracking()
-            .Where(q => q.KullaniciId == kullaniciId)
+        _aiRepo.Find(q => q.KullaniciId == kullaniciId)
             .OrderByDescending(q => q.Tarih)
             .ToList();
 
     public void Sil(int sorguId)
     {
-        var kayit = _context.AiSorgulari.Find(sorguId)
+        _ = _aiRepo.GetById(sorguId)
             ?? throw new GecersizIslemException("Silinecek AI sorgu kaydı bulunamadı.");
 
-        _context.AiSorgulari.Remove(kayit);
-        _context.SaveChanges();
+        _aiRepo.Delete(sorguId);
     }
 }
