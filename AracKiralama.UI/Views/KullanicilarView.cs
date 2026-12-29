@@ -47,7 +47,7 @@ public sealed class KullanicilarView : XtraUserControl, IRefreshableView, IThema
         _txtSearch = UiHelpers.CreateSearchBox("Kullanıcı ara...", 220);
         _txtSearch.EditValueChanged += (_, _) => ApplyFilter();
         var btnExport = UiHelpers.CreateOutlineButton("⤓ Excel", 92);
-        btnExport.Click += (_, _) => UiHelpers.ExportGrid(_grid, "kullanicilar.xlsx");
+        btnExport.Click += (_, _) => UiHelpers.ExportGrid(_grid!, "kullanicilar.xlsx");
         rightTools.Controls.AddRange([_txtSearch, btnExport]);
 
         _toolbar.Controls.Add(leftBtns);

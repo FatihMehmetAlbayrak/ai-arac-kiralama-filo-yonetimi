@@ -193,11 +193,9 @@ public sealed class MainForm : Form
 
         AddSection("GENEL");
         AddNav("◷", "Dashboard", "dashboard");
-        AddNav("✦", "AI Asistanı", "ai");
         AddNav("↻", "Yenile", "_refresh", AktifViewYenile);
 
         AddSection("YÖNETİM MENÜSÜ");
-        AddNav("⊞", "Dashboard", "dashboard");
         AddNav("🚘", "Araç Filosu", "araclar");
         AddNav("👥", "Müşteriler", "musteriler");
         AddNav("📅", "Kiralamalar & Rezervasyon", "kiralamalar");

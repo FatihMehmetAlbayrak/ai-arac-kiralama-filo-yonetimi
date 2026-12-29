@@ -40,7 +40,7 @@ public sealed class KiralamalarView : XtraUserControl, IRefreshableView, IThemab
         var btnRapor = UiHelpers.CreateOutlineButton("Sözleşme PDF", 118);
         btnRapor.Click += (_, _) => SozlesmeGoster();
         var btnExcel = UiHelpers.CreateOutlineButton("Excel", 76);
-        btnExcel.Click += (_, _) => UiHelpers.ExportGrid(_grid, "kiralamalar.xlsx");
+        btnExcel.Click += (_, _) => UiHelpers.ExportGrid(_grid!, "kiralamalar.xlsx");
         right.Controls.AddRange([btnRapor, btnExcel]);
         _toolbar.Controls.Add(left);
         _toolbar.Controls.Add(right);

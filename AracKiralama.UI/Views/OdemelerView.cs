@@ -32,7 +32,7 @@ public sealed class OdemelerView : XtraUserControl, IRefreshableView, IThemableV
 
         var right = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, WrapContents = false };
         var btnExcel = UiHelpers.CreateOutlineButton("Excel", 82);
-        btnExcel.Click += (_, _) => UiHelpers.ExportGrid(_grid, "odemeler.xlsx");
+        btnExcel.Click += (_, _) => UiHelpers.ExportGrid(_grid!, "odemeler.xlsx");
         right.Controls.Add(btnExcel);
         _toolbar.Controls.Add(left);
         _toolbar.Controls.Add(right);

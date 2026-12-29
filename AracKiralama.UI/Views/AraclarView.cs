@@ -49,9 +49,9 @@ public sealed class AraclarView : XtraUserControl, IRefreshableView, IThemableVi
         _txtSearch = UiHelpers.CreateSearchBox("Plaka / marka ara...", 190);
         _txtSearch.EditValueChanged += (_, _) => ApplyFilter();
         var btnExcel = UiHelpers.CreateOutlineButton("Excel", 76);
-        btnExcel.Click += (_, _) => UiHelpers.ExportGrid(_grid, "arac_filosu.xlsx", false);
+        btnExcel.Click += (_, _) => UiHelpers.ExportGrid(_grid!, "arac_filosu.xlsx", false);
         var btnPdf = UiHelpers.CreateOutlineButton("PDF", 70);
-        btnPdf.Click += (_, _) => UiHelpers.ExportGrid(_grid, "arac_filosu.pdf", true);
+        btnPdf.Click += (_, _) => UiHelpers.ExportGrid(_grid!, "arac_filosu.pdf", true);
         right.Controls.AddRange([_txtSearch, btnExcel, btnPdf]);
 
         _toolbar.Controls.Add(left);
