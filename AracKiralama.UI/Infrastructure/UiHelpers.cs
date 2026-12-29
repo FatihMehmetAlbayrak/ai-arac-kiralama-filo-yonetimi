@@ -271,25 +271,46 @@ public static class UiHelpers
 
     public static RoundedCardPanel CreateKpiCard(string title, string value, Color accentColor)
     {
-        var card = new RoundedCardPanel { Dock = DockStyle.Fill, Margin = new Padding(6), Padding = new Padding(16, 12, 16, 12), AccentColor = accentColor };
+        var card = new RoundedCardPanel { Dock = DockStyle.Fill, Margin = new Padding(5), Padding = new Padding(12, 10, 12, 10), AccentColor = accentColor };
         var lblTitle = new Label
         {
             Text = title,
-            Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+            Font = new Font("Segoe UI", 8F, FontStyle.Bold),
             ForeColor = ThemeManager.TextMuted,
             Dock = DockStyle.Top,
-            Height = 20
+            Height = 20,
+            AutoEllipsis = true
         };
         var lblVal = new Label
         {
             Text = value,
-            Font = new Font("Segoe UI", 16F, FontStyle.Bold),
+            Font = new Font("Segoe UI", 14.5F, FontStyle.Bold),
             ForeColor = ThemeManager.TextPrimary,
             Dock = DockStyle.Fill,
-            TextAlign = ContentAlignment.MiddleLeft
+            TextAlign = ContentAlignment.MiddleLeft,
+            AutoEllipsis = true
         };
+
+        void AutoFitFont()
+        {
+            if (lblVal.Width <= 20) return;
+            for (float size = 15f; size >= 9.5f; size -= 1f)
+            {
+                using var testFont = new Font("Segoe UI", size, FontStyle.Bold);
+                var measured = TextRenderer.MeasureText(lblVal.Text, testFont);
+                if (measured.Width <= lblVal.Width - 6)
+                {
+                    lblVal.Font = new Font("Segoe UI", size, FontStyle.Bold);
+                    return;
+                }
+            }
+            lblVal.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+        }
+
+        lblVal.Resize += (_, _) => AutoFitFont();
         card.Controls.Add(lblVal);
         card.Controls.Add(lblTitle);
+        AutoFitFont();
         return card;
     }
 }

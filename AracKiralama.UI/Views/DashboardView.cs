@@ -12,6 +12,7 @@ public sealed class DashboardView : XtraUserControl, IRefreshableView, IThemable
 {
     private readonly AppServices _services;
     private readonly Label _lblBreadcrumb, _lblTitle, _lblSub;
+    private readonly TableLayoutPanel _root;
     private readonly TableLayoutPanel _cardsPanel;
     private readonly RoundedCardPanel _chartCard1, _chartCard2, _alertCard;
     private readonly Label _lblAlertTitle;
@@ -19,57 +20,57 @@ public sealed class DashboardView : XtraUserControl, IRefreshableView, IThemable
     private readonly ChartControl _chartSube;
     private readonly GridControl _gridUyarilar;
     private readonly GridView _viewUyarilar;
+    private bool _compactCards;
 
     public DashboardView(AppServices services)
     {
         _services = services;
 
         var header = UiHelpers.CreatePageHeader(
-            "Genel  ›  Dashboard",
-            "Filo Dashboard",
-            "Araç filosu durumu, gelir-gider dengesi ve yaklaşan bakım/belge uyarılarını tek ekranda izleyin.",
+            Localization.T("dash_breadcrumb"),
+            Localization.T("dash_title"),
+            Localization.T("dash_sub"),
             out _lblBreadcrumb, out _lblTitle, out _lblSub);
 
-        var root = new TableLayoutPanel
+        _root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             RowCount = 3,
             ColumnCount = 1
         };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 58));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 42));
+        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 96));
+        _root.RowStyles.Add(new RowStyle(SizeType.Percent, 58));
+        _root.RowStyles.Add(new RowStyle(SizeType.Percent, 42));
 
         _cardsPanel = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1 };
-        for (int i = 0; i < 4; i++)
-            _cardsPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+        ConfigureCardsLayout(compact: false);
 
         var chartsPanel = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
         chartsPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         chartsPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
 
-        _chartCard1 = new RoundedCardPanel { Dock = DockStyle.Fill, Margin = new Padding(6), Padding = new Padding(10) };
+        _chartCard1 = new RoundedCardPanel { Dock = DockStyle.Fill, Margin = new Padding(5), Padding = new Padding(8) };
         _chartDurum = new ChartControl { Dock = DockStyle.Fill };
         _chartDurum.BorderOptions.Visibility = DevExpress.Utils.DefaultBoolean.False;
-        _chartDurum.Titles.Add(new ChartTitle { Text = "Filo Durum Dağılımı", Font = new Font("Segoe UI", 11F, FontStyle.Bold) });
+        _chartDurum.Titles.Add(new ChartTitle { Text = Localization.T("chart_status"), Font = new Font("Segoe UI", 10.5F, FontStyle.Bold) });
         _chartCard1.Controls.Add(_chartDurum);
 
-        _chartCard2 = new RoundedCardPanel { Dock = DockStyle.Fill, Margin = new Padding(6), Padding = new Padding(10) };
+        _chartCard2 = new RoundedCardPanel { Dock = DockStyle.Fill, Margin = new Padding(5), Padding = new Padding(8) };
         _chartSube = new ChartControl { Dock = DockStyle.Fill };
         _chartSube.BorderOptions.Visibility = DevExpress.Utils.DefaultBoolean.False;
-        _chartSube.Titles.Add(new ChartTitle { Text = "Şube Bazlı Araç Dağılımı", Font = new Font("Segoe UI", 11F, FontStyle.Bold) });
+        _chartSube.Titles.Add(new ChartTitle { Text = Localization.T("chart_branch"), Font = new Font("Segoe UI", 10.5F, FontStyle.Bold) });
         _chartCard2.Controls.Add(_chartSube);
 
         chartsPanel.Controls.Add(_chartCard1, 0, 0);
         chartsPanel.Controls.Add(_chartCard2, 1, 0);
 
-        _alertCard = new RoundedCardPanel { Dock = DockStyle.Fill, Margin = new Padding(6), Padding = new Padding(14) };
+        _alertCard = new RoundedCardPanel { Dock = DockStyle.Fill, Margin = new Padding(5), Padding = new Padding(12) };
         _lblAlertTitle = new Label
         {
-            Text = "Yaklaşan Bakım ve Belge Uyarıları",
-            Font = new Font("Segoe UI", 10.5F, FontStyle.Bold),
+            Text = Localization.T("alerts_title"),
+            Font = new Font("Segoe UI", 10F, FontStyle.Bold),
             Dock = DockStyle.Top,
-            Height = 28
+            Height = 26
         };
         _gridUyarilar = new GridControl();
         _viewUyarilar = new GridView(_gridUyarilar);
@@ -87,13 +88,67 @@ public sealed class DashboardView : XtraUserControl, IRefreshableView, IThemable
         _alertCard.Controls.Add(_gridUyarilar);
         _alertCard.Controls.Add(_lblAlertTitle);
 
-        root.Controls.Add(_cardsPanel, 0, 0);
-        root.Controls.Add(chartsPanel, 0, 1);
-        root.Controls.Add(_alertCard, 0, 2);
+        _root.Controls.Add(_cardsPanel, 0, 0);
+        _root.Controls.Add(chartsPanel, 0, 1);
+        _root.Controls.Add(_alertCard, 0, 2);
 
-        Controls.Add(root);
+        Controls.Add(_root);
         Controls.Add(header);
+
+        Resize += (_, _) => HandleResponsiveLayout();
+        Localization.LanguageChanged += ApplyLocalization;
         ApplyTheme();
+    }
+
+    private void HandleResponsiveLayout()
+    {
+        var shouldCompact = Width < 880;
+        if (shouldCompact != _compactCards)
+        {
+            _compactCards = shouldCompact;
+            ConfigureCardsLayout(_compactCards);
+            RefreshData();
+        }
+    }
+
+    private void ConfigureCardsLayout(bool compact)
+    {
+        _cardsPanel.SuspendLayout();
+        _cardsPanel.ColumnStyles.Clear();
+        _cardsPanel.RowStyles.Clear();
+
+        if (compact)
+        {
+            _cardsPanel.ColumnCount = 2;
+            _cardsPanel.RowCount = 2;
+            _cardsPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            _cardsPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            _cardsPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+            _cardsPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+            _root.RowStyles[0].Height = 158;
+        }
+        else
+        {
+            _cardsPanel.ColumnCount = 4;
+            _cardsPanel.RowCount = 1;
+            for (int i = 0; i < 4; i++)
+                _cardsPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+            _cardsPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            _root.RowStyles[0].Height = 96;
+        }
+
+        _cardsPanel.ResumeLayout(true);
+    }
+
+    public void ApplyLocalization()
+    {
+        _lblBreadcrumb.Text = Localization.T("dash_breadcrumb");
+        _lblTitle.Text = Localization.T("dash_title");
+        _lblSub.Text = Localization.T("dash_sub");
+        _lblAlertTitle.Text = Localization.T("alerts_title");
+        if (_chartDurum.Titles.Count > 0) _chartDurum.Titles[0].Text = Localization.T("chart_status");
+        if (_chartSube.Titles.Count > 0) _chartSube.Titles[0].Text = Localization.T("chart_branch");
+        RefreshData();
     }
 
     public void ApplyTheme()
@@ -123,11 +178,28 @@ public sealed class DashboardView : XtraUserControl, IRefreshableView, IThemable
         var kirada = ozet.DurumDagilimi.GetValueOrDefault(AracDurumu.Kirada);
         var bakimda = ozet.DurumDagilimi.GetValueOrDefault(AracDurumu.Bakimda);
 
+        var c0 = UiHelpers.CreateKpiCard(Localization.T("kpi_total"), $"{ozet.ToplamArac}  ({musait})", ThemeManager.Primary);
+        var c1 = UiHelpers.CreateKpiCard(Localization.T("kpi_active"), $"{kirada} / {bakimda}", ThemeManager.Warning);
+        var c2 = UiHelpers.CreateKpiCard(Localization.T("kpi_revenue"), $"{ozet.ToplamKiraGeliri:N0} ₺", ThemeManager.Success);
+        var c3 = UiHelpers.CreateKpiCard(Localization.T("kpi_maint"), $"{ozet.ToplamBakimMaliyeti:N0} ₺", ThemeManager.Danger);
+
+        _cardsPanel.SuspendLayout();
         _cardsPanel.Controls.Clear();
-        _cardsPanel.Controls.Add(UiHelpers.CreateKpiCard("TOPLAM ARAÇ", $"{ozet.ToplamArac}  (Müsait: {musait})", ThemeManager.Primary), 0, 0);
-        _cardsPanel.Controls.Add(UiHelpers.CreateKpiCard("KİRADA / BAKIMDA", $"{kirada} / {bakimda}", ThemeManager.Warning), 1, 0);
-        _cardsPanel.Controls.Add(UiHelpers.CreateKpiCard("TOPLAM KİRA GELİRİ", $"{ozet.ToplamKiraGeliri:N2} ₺", ThemeManager.Success), 2, 0);
-        _cardsPanel.Controls.Add(UiHelpers.CreateKpiCard("TOPLAM BAKIM MALİYETİ", $"{ozet.ToplamBakimMaliyeti:N2} ₺", ThemeManager.Danger), 3, 0);
+        if (_compactCards)
+        {
+            _cardsPanel.Controls.Add(c0, 0, 0);
+            _cardsPanel.Controls.Add(c1, 1, 0);
+            _cardsPanel.Controls.Add(c2, 0, 1);
+            _cardsPanel.Controls.Add(c3, 1, 1);
+        }
+        else
+        {
+            _cardsPanel.Controls.Add(c0, 0, 0);
+            _cardsPanel.Controls.Add(c1, 1, 0);
+            _cardsPanel.Controls.Add(c2, 2, 0);
+            _cardsPanel.Controls.Add(c3, 3, 0);
+        }
+        _cardsPanel.ResumeLayout(true);
 
         _chartDurum.Series.Clear();
         var sDurum = new Series("Durum", ViewType.Doughnut);
@@ -149,5 +221,12 @@ public sealed class DashboardView : XtraUserControl, IRefreshableView, IThemable
             .ToList();
         _gridUyarilar.DataSource = uyarilar;
         _viewUyarilar.BestFitColumns();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            Localization.LanguageChanged -= ApplyLocalization;
+        base.Dispose(disposing);
     }
 }
