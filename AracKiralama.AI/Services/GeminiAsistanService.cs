@@ -17,12 +17,12 @@ public class GeminiAsistanService : IAIAsistanService
 
     public bool YapilandirildiMi => !string.IsNullOrWhiteSpace(_apiKey);
 
-    public GeminiAsistanService(string? apiKey = null, string model = "gemini-2.5-flash", HttpClient? httpClient = null)
+    public GeminiAsistanService(string? apiKey = null, string model = "gemini-3.5-flash-lite", HttpClient? httpClient = null)
     {
         _apiKey = string.IsNullOrWhiteSpace(apiKey)
             ? Environment.GetEnvironmentVariable("GEMINI_API_KEY")
             : apiKey;
-        _model = string.IsNullOrWhiteSpace(model) ? "gemini-2.5-flash" : model;
+        _model = string.IsNullOrWhiteSpace(model) ? "gemini-3.5-flash-lite" : model;
         _httpClient = httpClient ?? new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
     }
 
@@ -96,7 +96,7 @@ public class GeminiAsistanService : IAIAsistanService
             return "Gemini API anahtarı tanımlı değil. Lütfen 'GEMINI_API_KEY' ortam değişkenini veya appsettings.json içindeki 'GeminiApiKey' alanını ayarlayın.";
         }
 
-        var endpoint = $"https://generativelanguage.googleapis.com/v1beta/models/{_model}:generateContent?key={_apiKey}";
+        var endpoint = $"https://generativelanguage.googleapis.com/v1beta/models/{_model}:generateContent";
         var payload = new
         {
             contents = new[]
@@ -111,8 +111,12 @@ public class GeminiAsistanService : IAIAsistanService
         try
         {
             var json = JsonSerializer.Serialize(payload);
-            using var content = new StringContent(json, Encoding.UTF8, "application/json");
-            using var response = await _httpClient.PostAsync(endpoint, content, cancellationToken);
+            using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            };
+            request.Headers.Add("x-goog-api-key", _apiKey);
+            using var response = await _httpClient.SendAsync(request, cancellationToken);
             var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
 
             if (!response.IsSuccessStatusCode)

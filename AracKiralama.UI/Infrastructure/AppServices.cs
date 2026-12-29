@@ -55,7 +55,7 @@ public sealed class AppServices : IDisposable
     private static (string? apiKey, string model) LoadGeminiConfig()
     {
         var apiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
-        var model = Environment.GetEnvironmentVariable("GEMINI_MODEL") ?? "gemini-2.5-flash";
+        var model = Environment.GetEnvironmentVariable("GEMINI_MODEL") ?? "gemini-3.5-flash-lite";
 
         var candidates = new[]
         {
