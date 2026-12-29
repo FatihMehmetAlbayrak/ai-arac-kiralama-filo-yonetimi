@@ -57,44 +57,34 @@ public static class ThemeManager
     public static Color CardBorder => IsDark ? Color.FromArgb(51, 65, 85) : Color.FromArgb(226, 232, 240);
 
     public static Color HeaderBack => IsDark
-        ? CurrentPalette switch
-        {
-            AppThemePalette.Emerald => Color.FromArgb(6, 56, 44),
-            AppThemePalette.Violet => Color.FromArgb(49, 22, 89),
-            AppThemePalette.Amber => Color.FromArgb(78, 41, 8),
-            _ => Color.FromArgb(20, 36, 72)
-        }
-        : Primary;
+        ? Color.FromArgb(17, 24, 39)
+        : Color.White;
+
+    public static Color HeaderFore => IsDark
+        ? Color.FromArgb(241, 245, 249)
+        : Color.FromArgb(15, 23, 42);
+
+    public static Color HeaderButtonBack => IsDark
+        ? Color.FromArgb(30, 41, 59)
+        : Color.FromArgb(241, 245, 249);
 
     public static Color StatusBack => IsDark ? Color.FromArgb(15, 23, 42) : Color.FromArgb(248, 250, 252);
     public static Color TextPrimary => IsDark ? Color.FromArgb(241, 245, 249) : Color.FromArgb(15, 23, 42);
     public static Color TextMuted => IsDark ? Color.FromArgb(148, 163, 184) : Color.FromArgb(100, 116, 139);
 
     public static Color NavActiveBack => IsDark
-        ? CurrentPalette switch
-        {
-            AppThemePalette.Emerald => Color.FromArgb(6, 78, 59),
-            AppThemePalette.Violet => Color.FromArgb(76, 29, 149),
-            AppThemePalette.Amber => Color.FromArgb(120, 53, 15),
-            _ => Color.FromArgb(30, 58, 138)
-        }
-        : CurrentPalette switch
-        {
-            AppThemePalette.Emerald => Color.FromArgb(236, 253, 245),
-            AppThemePalette.Violet => Color.FromArgb(245, 243, 255),
-            AppThemePalette.Amber => Color.FromArgb(255, 251, 235),
-            _ => Color.FromArgb(239, 246, 255)
-        };
+        ? Blend(SidebarBack, Primary, 0.15)
+        : Blend(SidebarBack, Primary, 0.09);
 
     public static Color NavActiveFore => IsDark
-        ? CurrentPalette switch
-        {
-            AppThemePalette.Emerald => Color.FromArgb(110, 231, 183),
-            AppThemePalette.Violet => Color.FromArgb(196, 181, 253),
-            AppThemePalette.Amber => Color.FromArgb(253, 230, 138),
-            _ => Color.FromArgb(147, 197, 253)
-        }
+        ? Blend(Color.White, Primary, 0.45)
         : Primary;
+
+    private static Color Blend(Color background, Color accent, double alpha) =>
+        Color.FromArgb(
+            (int)Math.Round(background.R * (1 - alpha) + accent.R * alpha),
+            (int)Math.Round(background.G * (1 - alpha) + accent.G * alpha),
+            (int)Math.Round(background.B * (1 - alpha) + accent.B * alpha));
 
     public static Color NavHoverBack => IsDark ? Color.FromArgb(30, 41, 59) : Color.FromArgb(241, 245, 249);
     public static Color GridEvenRow => IsDark ? Color.FromArgb(26, 36, 52) : Color.FromArgb(250, 252, 255);

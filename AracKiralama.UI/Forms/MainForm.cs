@@ -11,6 +11,8 @@ public sealed class MainForm : Form
 {
     private readonly AppServices _services;
     private readonly Panel _topBar;
+    private readonly Panel _topDivider;
+    private readonly Label _lblCarGlyph;
     private readonly Label _topTitle;
     private readonly Button _btnThemeToggle;
     private readonly Button _btnMin, _btnMax, _btnClose;
@@ -59,28 +61,31 @@ public sealed class MainForm : Form
             ["settings"] = () => new SettingsView(_services)
         };
 
-        // ---- TOP TITLE BAR ----
+        // ---- TOP TITLE BAR (Soft neutral surface + 1px bottom divider) ----
         _topBar = new Panel { Dock = DockStyle.Top, Height = 44, BackColor = ThemeManager.HeaderBack };
         _topBar.MouseDown += TopBar_MouseDown;
         _topBar.DoubleClick += (_, _) => ToggleMaximize();
 
-        var lblCarGlyph = new Label
+        _topDivider = new Panel { Dock = DockStyle.Bottom, Height = 1, BackColor = ThemeManager.CardBorder };
+        _topBar.Controls.Add(_topDivider);
+
+        _lblCarGlyph = new Label
         {
             Text = "🚗",
             Font = new Font("Segoe UI Emoji", 12F),
-            ForeColor = Color.White,
+            ForeColor = ThemeManager.Primary,
             AutoSize = false,
-            Size = new Size(44, 44),
+            Size = new Size(44, 43),
             TextAlign = ContentAlignment.MiddleCenter,
             Dock = DockStyle.Left
         };
-        lblCarGlyph.MouseDown += TopBar_MouseDown;
+        _lblCarGlyph.MouseDown += TopBar_MouseDown;
 
         _topTitle = new Label
         {
             Text = Localization.T("app_title"),
-            Font = new Font("Segoe UI", 10F, FontStyle.Regular),
-            ForeColor = Color.White,
+            Font = new Font("Segoe UI", 9.75F, FontStyle.Bold),
+            ForeColor = ThemeManager.HeaderFore,
             TextAlign = ContentAlignment.MiddleCenter,
             Dock = DockStyle.Fill,
             AutoEllipsis = true
@@ -104,14 +109,14 @@ public sealed class MainForm : Form
             Height = 30,
             Width = 96,
             FlatStyle = FlatStyle.Flat,
-            ForeColor = Color.White,
-            BackColor = Color.FromArgb(40, 255, 255, 255),
+            ForeColor = ThemeManager.HeaderFore,
+            BackColor = ThemeManager.HeaderButtonBack,
             Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
             Cursor = Cursors.Hand,
             Margin = new Padding(0, 0, 8, 0)
         };
         _btnThemeToggle.FlatAppearance.BorderSize = 1;
-        _btnThemeToggle.FlatAppearance.BorderColor = Color.FromArgb(90, 255, 255, 255);
+        _btnThemeToggle.FlatAppearance.BorderColor = ThemeManager.CardBorder;
         _btnThemeToggle.Click += (_, _) => ThemeManager.Toggle();
 
         _btnMin = WindowCtrlButton("—", (_, _) => WindowState = FormWindowState.Minimized);
@@ -120,7 +125,7 @@ public sealed class MainForm : Form
 
         rightControls.Controls.AddRange([_btnThemeToggle, _btnMin, _btnMax, _btnClose]);
         _topBar.Controls.Add(_topTitle);
-        _topBar.Controls.Add(lblCarGlyph);
+        _topBar.Controls.Add(_lblCarGlyph);
         _topBar.Controls.Add(rightControls);
 
         // ---- LEFT SIDEBAR (compact so no scrollbar needed!) ----
@@ -336,7 +341,20 @@ public sealed class MainForm : Form
     {
         BackColor = ThemeManager.CanvasBack;
         _topBar.BackColor = ThemeManager.HeaderBack;
+        _topDivider.BackColor = ThemeManager.CardBorder;
+        _topTitle.ForeColor = ThemeManager.HeaderFore;
+        _lblCarGlyph.ForeColor = ThemeManager.Primary;
+
         _btnThemeToggle.Text = ThemeManager.IsDark ? Localization.T("theme_light") : Localization.T("theme_dark");
+        _btnThemeToggle.ForeColor = ThemeManager.HeaderFore;
+        _btnThemeToggle.BackColor = ThemeManager.HeaderButtonBack;
+        _btnThemeToggle.FlatAppearance.BorderColor = ThemeManager.CardBorder;
+
+        _btnMin.ForeColor = ThemeManager.HeaderFore;
+        _btnMin.FlatAppearance.MouseOverBackColor = ThemeManager.NavHoverBack;
+        _btnMax.ForeColor = ThemeManager.HeaderFore;
+        _btnMax.FlatAppearance.MouseOverBackColor = ThemeManager.NavHoverBack;
+        _btnClose.ForeColor = ThemeManager.HeaderFore;
 
         _sidebar.BackColor = ThemeManager.SidebarBack;
         _sidebarDivider.BackColor = ThemeManager.CardBorder;
@@ -493,6 +511,13 @@ internal sealed class SidebarNavButton : Control
             using var path = UiHelpers.CreateRoundedRect(rect, 8);
             using var brush = new SolidBrush(_active ? ThemeManager.NavActiveBack : ThemeManager.NavHoverBack);
             e.Graphics.FillPath(brush, path);
+
+            if (_active)
+            {
+                using var barBrush = new SolidBrush(ThemeManager.Primary);
+                using var barPath = UiHelpers.CreateRoundedRect(new Rectangle(0, 6, 3, Height - 12), 1);
+                e.Graphics.FillPath(barBrush, barPath);
+            }
         }
 
         var fore = _active ? ThemeManager.NavActiveFore : ThemeManager.TextPrimary;
