@@ -5,9 +5,9 @@
 ## 1. Kapak
 - **Ders:** Nesne Tabanlı Programlama (2. Sınıf)
 - **Proje Adı:** AI Destekli Araç Kiralama ve Filo Yönetim Sistemi (`FiloAI`)
-- **Öğrenci Ad Soyad:** `[ADINIZ SOYADINIZ]`
-- **Öğrenci Numarası:** `[ÖĞRENCİ NUMARANIZ]`
-- **Teslim Tarihi:** `[TESLİM TARİHİ]`
+- **Öğrenci Ad Soyad:** Fatih Mehmet Albayrak
+- **Öğrenci Numarası:** 250542001
+- **Teslim Tarihi:** 30.12.2026
 - **GitHub Deposu:** https://github.com/FatihMehmetAlbayrak/ai-arac-kiralama-filo-yonetimi
 
 ---
