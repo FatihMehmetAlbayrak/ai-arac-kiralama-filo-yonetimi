@@ -11,7 +11,7 @@ public sealed class SettingsView : XtraUserControl, IRefreshableView, IThemableV
     private readonly RoundedCardPanel _cardLang, _cardMode, _cardPalette, _cardInfo;
     private readonly Label _lblLangTitle, _lblLangDesc, _lblModeTitle, _lblPaletteTitle, _lblInfoTitle, _lblInfoBody, _lblSaved;
     private readonly Button _btnTr, _btnEn, _btnLight, _btnDark;
-    private readonly List<(AppThemePalette Palette, Button Btn, string Key)> _paletteButtons = [];
+    private readonly List<(AppThemePalette Palette, Color Swatch, ThemeSwatchCard Card, string Key)> _paletteButtons = [];
 
     public SettingsView(AppServices services)
     {
@@ -74,22 +74,10 @@ public sealed class SettingsView : XtraUserControl, IRefreshableView, IThemableV
 
         foreach (var (palette, color, key) in defs)
         {
-            var btn = new Button
-            {
-                Text = "●  " + Localization.T(key),
-                Width = 175,
-                Height = 42,
-                FlatStyle = FlatStyle.Flat,
-                BackColor = color,
-                ForeColor = Color.White,
-                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
-                Cursor = Cursors.Hand,
-                Margin = new Padding(0, 0, 10, 8)
-            };
-            btn.FlatAppearance.BorderSize = 0;
-            btn.Click += (_, _) => { ThemeManager.SetPalette(palette); ShowSaved(); };
-            _paletteButtons.Add((palette, btn, key));
-            palFlow.Controls.Add(btn);
+            var card = new ThemeSwatchCard(color, Localization.T(key));
+            card.Click += (_, _) => { ThemeManager.SetPalette(palette); ShowSaved(); };
+            _paletteButtons.Add((palette, color, card, key));
+            palFlow.Controls.Add(card);
         }
 
         _cardPalette.Controls.Add(palFlow);
@@ -139,8 +127,8 @@ public sealed class SettingsView : XtraUserControl, IRefreshableView, IThemableV
         _btnDark.Text = Localization.T("set_mode_dark");
         _lblPaletteTitle.Text = Localization.T("set_palette_title");
         _lblInfoTitle.Text = Localization.T("set_status_title");
-        foreach (var (_, btn, key) in _paletteButtons)
-            btn.Text = "●  " + Localization.T(key);
+        foreach (var (_, _, card, key) in _paletteButtons)
+            card.SetLabel(Localization.T(key));
         UpdateInfoText();
         UpdateControlsState();
     }
@@ -171,11 +159,9 @@ public sealed class SettingsView : XtraUserControl, IRefreshableView, IThemableV
         StyleToggle(_btnLight, !ThemeManager.IsDark);
         StyleToggle(_btnDark, ThemeManager.IsDark);
 
-        foreach (var (palette, btn, _) in _paletteButtons)
+        foreach (var (palette, _, card, _) in _paletteButtons)
         {
-            var isSelected = ThemeManager.CurrentPalette == palette;
-            btn.FlatAppearance.BorderSize = isSelected ? 3 : 0;
-            btn.FlatAppearance.BorderColor = ThemeManager.IsDark ? Color.White : Color.FromArgb(15, 23, 42);
+            card.SetSelected(ThemeManager.CurrentPalette == palette);
         }
     }
 
@@ -201,5 +187,67 @@ public sealed class SettingsView : XtraUserControl, IRefreshableView, IThemableV
         if (disposing)
             Localization.LanguageChanged -= ApplyLocalization;
         base.Dispose(disposing);
+    }
+}
+
+internal sealed class ThemeSwatchCard : Control
+{
+    private readonly Color _swatchColor;
+    private string _label;
+    private bool _selected;
+    private bool _hover;
+
+    public ThemeSwatchCard(Color swatchColor, string label)
+    {
+        _swatchColor = swatchColor;
+        _label = label;
+        DoubleBuffered = true;
+        Size = new Size(178, 42);
+        Margin = new Padding(0, 0, 10, 8);
+        Cursor = Cursors.Hand;
+
+        MouseEnter += (_, _) => { _hover = true; Invalidate(); };
+        MouseLeave += (_, _) => { _hover = false; Invalidate(); };
+    }
+
+    public void SetLabel(string label)
+    {
+        _label = label;
+        Invalidate();
+    }
+
+    public void SetSelected(bool selected)
+    {
+        _selected = selected;
+        Invalidate();
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        e.Graphics.Clear(ThemeManager.CardBack);
+
+        var rect = new Rectangle(1, 1, Width - 3, Height - 3);
+        using var path = UiHelpers.CreateRoundedRect(rect, 10);
+        var fill = _selected ? ThemeManager.NavActiveBack : (_hover ? ThemeManager.NavHoverBack : ThemeManager.CardBack);
+        using var fillBrush = new SolidBrush(fill);
+        e.Graphics.FillPath(fillBrush, path);
+
+        using var borderPen = new Pen(_selected ? _swatchColor : ThemeManager.CardBorder, _selected ? 1.75f : 1f);
+        e.Graphics.DrawPath(borderPen, path);
+
+        // Small color swatch circle
+        var dotRect = new Rectangle(14, (Height - 14) / 2, 14, 14);
+        using var dotBrush = new SolidBrush(_swatchColor);
+        e.Graphics.FillEllipse(dotBrush, dotRect);
+
+        using var font = new Font("Segoe UI", 9.25F, _selected ? FontStyle.Bold : FontStyle.Regular);
+        TextRenderer.DrawText(
+            e.Graphics,
+            _label,
+            font,
+            new Rectangle(36, 0, Width - 44, Height),
+            _selected ? ThemeManager.TextPrimary : ThemeManager.TextPrimary,
+            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
     }
 }
