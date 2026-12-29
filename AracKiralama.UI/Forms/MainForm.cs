@@ -26,8 +26,8 @@ public sealed class MainForm : Form
     private readonly Dictionary<string, Func<XtraUserControl>> _viewFactories;
     private readonly Dictionary<string, XtraUserControl> _views = new();
     private readonly List<SidebarNavButton> _navButtons = new();
-    private readonly List<Label> _sectionLabels = new();
-    private string _activeKey = "kullanicilar";
+    private readonly List<(Label Label, string Key)> _sectionLabels = new();
+    private string _activeKey = "dashboard";
 
     [DllImport("user32.dll")]
     private static extern bool ReleaseCapture();
@@ -40,10 +40,10 @@ public sealed class MainForm : Form
         DoubleBuffered = true;
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.CenterScreen;
-        MinimumSize = new Size(960, 640);
+        MinimumSize = new Size(980, 650);
         Size = new Size(1440, 860);
-        Text = "AI Destekli Araç Kiralama ve Filo Yönetim Sistemi";
         Padding = new Padding(2);
+        Text = Localization.T("app_title");
 
         _viewFactories = new Dictionary<string, Func<XtraUserControl>>
         {
@@ -55,10 +55,11 @@ public sealed class MainForm : Form
             ["bakim"] = () => new BakimVeBelgelerView(_services),
             ["subeler"] = () => new SubelerView(_services),
             ["kullanicilar"] = () => new KullanicilarView(_services),
-            ["ai"] = () => new AiAsistanView(_services)
+            ["ai"] = () => new AiAsistanView(_services),
+            ["settings"] = () => new SettingsView(_services)
         };
 
-        // ---- TOP TITLE BAR (Deep Cobalt #2563EB) ----
+        // ---- TOP TITLE BAR ----
         _topBar = new Panel { Dock = DockStyle.Top, Height = 44, BackColor = ThemeManager.HeaderBack };
         _topBar.MouseDown += TopBar_MouseDown;
         _topBar.DoubleClick += (_, _) => ToggleMaximize();
@@ -77,11 +78,12 @@ public sealed class MainForm : Form
 
         _topTitle = new Label
         {
-            Text = "AI Destekli Araç Kiralama ve Filo Yönetim Sistemi",
+            Text = Localization.T("app_title"),
             Font = new Font("Segoe UI", 10F, FontStyle.Regular),
             ForeColor = Color.White,
             TextAlign = ContentAlignment.MiddleCenter,
-            Dock = DockStyle.Fill
+            Dock = DockStyle.Fill,
+            AutoEllipsis = true
         };
         _topTitle.MouseDown += TopBar_MouseDown;
         _topTitle.DoubleClick += (_, _) => ToggleMaximize();
@@ -98,15 +100,15 @@ public sealed class MainForm : Form
 
         _btnThemeToggle = new Button
         {
-            Text = "🌙 Koyu Tema",
+            Text = ThemeManager.IsDark ? Localization.T("theme_light") : Localization.T("theme_dark"),
             Height = 30,
-            Width = 112,
+            Width = 96,
             FlatStyle = FlatStyle.Flat,
             ForeColor = Color.White,
             BackColor = Color.FromArgb(40, 255, 255, 255),
             Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
             Cursor = Cursors.Hand,
-            Margin = new Padding(0, 0, 10, 0)
+            Margin = new Padding(0, 0, 8, 0)
         };
         _btnThemeToggle.FlatAppearance.BorderSize = 1;
         _btnThemeToggle.FlatAppearance.BorderColor = Color.FromArgb(90, 255, 255, 255);
@@ -121,40 +123,39 @@ public sealed class MainForm : Form
         _topBar.Controls.Add(lblCarGlyph);
         _topBar.Controls.Add(rightControls);
 
-        // ---- LEFT SIDEBAR ----
+        // ---- LEFT SIDEBAR (compact so no scrollbar needed!) ----
         _sidebar = new Panel { Dock = DockStyle.Left, Width = 248, Padding = new Padding(0) };
         _sidebarDivider = new Panel { Dock = DockStyle.Right, Width = 1 };
         _sidebar.Controls.Add(_sidebarDivider);
 
-        // Brand header
-        var brandPanel = new Panel { Dock = DockStyle.Top, Height = 80, Padding = new Padding(16, 16, 12, 12) };
-        _brandBox = new Panel { Size = new Size(42, 42), Location = new Point(16, 18), BackColor = ThemeManager.Primary };
+        var brandPanel = new Panel { Dock = DockStyle.Top, Height = 72, Padding = new Padding(14, 14, 8, 8) };
+        _brandBox = new Panel { Size = new Size(40, 40), Location = new Point(14, 16), BackColor = Color.Transparent };
         _brandBox.Paint += (_, e) =>
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             using var path = UiHelpers.CreateRoundedRect(new Rectangle(0, 0, _brandBox.Width - 1, _brandBox.Height - 1), 10);
             using var brush = new SolidBrush(ThemeManager.Primary);
             e.Graphics.FillPath(brush, path);
-            TextRenderer.DrawText(e.Graphics, "FA", new Font("Segoe UI", 12F, FontStyle.Bold), _brandBox.ClientRectangle, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            TextRenderer.DrawText(e.Graphics, "FA", new Font("Segoe UI", 11.5F, FontStyle.Bold), _brandBox.ClientRectangle, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
         _lblBrandTitle = new Label
         {
             Text = "FiloAI",
-            Font = new Font("Segoe UI", 13.5F, FontStyle.Bold),
-            Location = new Point(68, 16),
+            Font = new Font("Segoe UI", 13F, FontStyle.Bold),
+            Location = new Point(62, 14),
             AutoSize = true
         };
         _lblBrandSub = new Label
         {
-            Text = "Araç Kiralama && Filo Yönetimi",
-            Font = new Font("Segoe UI", 8F),
-            Location = new Point(69, 41),
-            AutoSize = true
+            Text = Localization.T("brand_sub").Replace("&", "&&"),
+            Font = new Font("Segoe UI", 7.5F),
+            Location = new Point(63, 38),
+            Size = new Size(176, 18),
+            AutoEllipsis = true
         };
         brandPanel.Controls.AddRange([_brandBox, _lblBrandTitle, _lblBrandSub]);
 
-        // Scrollable nav container
-        var navScroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(12, 4, 12, 10) };
+        var navScroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(10, 0, 10, 6) };
         var navStack = new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
@@ -164,57 +165,60 @@ public sealed class MainForm : Form
             Padding = new Padding(0)
         };
 
-        void AddSection(string title)
+        void AddSection(string key)
         {
             var lbl = new Label
             {
-                Text = title,
-                Font = new Font("Segoe UI", 7.75F, FontStyle.Bold),
+                Text = Localization.T(key),
+                Font = new Font("Segoe UI", 7.25F, FontStyle.Bold),
                 AutoSize = false,
-                Width = 216,
-                Height = 26,
-                Padding = new Padding(8, 10, 0, 0),
-                Margin = new Padding(0, 6, 0, 2)
+                Width = 220,
+                Height = 20,
+                Padding = new Padding(8, 6, 0, 0),
+                Margin = new Padding(0, 4, 0, 1)
             };
-            _sectionLabels.Add(lbl);
+            _sectionLabels.Add((lbl, key));
             navStack.Controls.Add(lbl);
         }
 
-        void AddNav(string icon, string text, string key, Action? customAction = null)
+        void AddNav(string icon, string textKey, string routeKey, Action? customAction = null)
         {
-            var btn = new SidebarNavButton(icon, text, key);
+            var btn = new SidebarNavButton(icon, textKey, routeKey);
             btn.Click += (_, _) =>
             {
                 if (customAction is not null) customAction();
-                else SayfaGoster(key);
+                else SayfaGoster(routeKey);
             };
             _navButtons.Add(btn);
             navStack.Controls.Add(btn);
         }
 
-        AddSection("GENEL");
-        AddNav("◷", "Dashboard", "dashboard");
-        AddNav("↻", "Yenile", "_refresh", AktifViewYenile);
+        AddSection("sec_general");
+        AddNav("◷", "nav_dashboard", "dashboard");
+        AddNav("↻", "nav_refresh", "_refresh", AktifViewYenile);
 
-        AddSection("YÖNETİM MENÜSÜ");
-        AddNav("🚘", "Araç Filosu", "araclar");
-        AddNav("👥", "Müşteriler", "musteriler");
-        AddNav("📅", "Kiralamalar & Rezervasyon", "kiralamalar");
-        AddNav("💳", "Ödemeler & Depozito", "odemeler");
-        AddNav("🔧", "Bakım & Belge Uyarıları", "bakim");
-        AddNav("🏢", "Şubeler", "subeler");
+        AddSection("sec_mgmt");
+        AddNav("🚘", "nav_fleet", "araclar");
+        AddNav("👥", "nav_customers", "musteriler");
+        AddNav("📅", "nav_rentals", "kiralamalar");
+        AddNav("💳", "nav_payments", "odemeler");
+        AddNav("🔧", "nav_maintenance", "bakim");
+        AddNav("🏢", "nav_branches", "subeler");
         if (_services.AktifKullanici?.Rol == KullaniciRolu.Admin)
         {
-            AddNav("👤", "Kullanıcı Yönetimi", "kullanicilar");
+            AddNav("👤", "nav_users", "kullanicilar");
         }
 
-        AddSection("YAPAY ZEKA");
-        AddNav("✨", "Gemini AI Asistanı", "ai");
+        AddSection("sec_ai");
+        AddNav("✨", "nav_ai", "ai");
+
+        AddSection("sec_system");
+        AddNav("⚙", "nav_settings", "settings");
 
         navScroll.Controls.Add(navStack);
 
-        // Bottom sidebar profile snippet
-        _profilePanel = new Panel { Dock = DockStyle.Bottom, Height = 64, Padding = new Padding(14, 10, 12, 10) };
+        // Profile snippet
+        _profilePanel = new Panel { Dock = DockStyle.Bottom, Height = 58, Padding = new Padding(14, 8, 12, 8) };
         var initials = string.Concat((_services.AktifKullanici?.AdSoyad ?? "SY")
             .Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Take(2)
@@ -222,10 +226,10 @@ public sealed class MainForm : Form
         _lblAvatar = new Label
         {
             Text = initials,
-            Size = new Size(36, 36),
-            Location = new Point(14, 14),
+            Size = new Size(34, 34),
+            Location = new Point(14, 12),
             TextAlign = ContentAlignment.MiddleCenter,
-            Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
+            Font = new Font("Segoe UI", 9F, FontStyle.Bold),
             ForeColor = Color.White,
             BackColor = ThemeManager.Primary
         };
@@ -238,16 +242,17 @@ public sealed class MainForm : Form
         };
         _lblUserName = new Label
         {
-            Text = $"{_services.AktifKullanici?.AdSoyad} ({_services.AktifKullanici?.Rol})",
-            Font = new Font("Segoe UI", 9F, FontStyle.Bold),
-            Location = new Point(58, 13),
-            AutoSize = true
+            Text = $"{_services.AktifKullanici?.AdSoyad}",
+            Font = new Font("Segoe UI", 8.75F, FontStyle.Bold),
+            Location = new Point(56, 11),
+            Size = new Size(180, 18),
+            AutoEllipsis = true
         };
         _lblUserRole = new Label
         {
             Text = _services.AktifKullanici?.Rol.ToString() ?? "-",
-            Font = new Font("Segoe UI", 8F),
-            Location = new Point(58, 33),
+            Font = new Font("Segoe UI", 7.75F),
+            Location = new Point(56, 30),
             AutoSize = true
         };
         _profilePanel.Controls.AddRange([_lblAvatar, _lblUserName, _lblUserRole]);
@@ -257,27 +262,13 @@ public sealed class MainForm : Form
         _sidebar.Controls.Add(_profilePanel);
 
         // ---- BOTTOM STATUS BAR ----
-        _statusBar = new Panel { Dock = DockStyle.Bottom, Height = 30, Padding = new Padding(14, 0, 14, 0) };
-        _lblStatusUser = new Label
-        {
-            Text = $"●  Kullanıcı: {_services.AktifKullanici?.AdSoyad} ({_services.AktifKullanici?.Rol})",
-            Font = new Font("Segoe UI", 8.5F),
-            AutoSize = true,
-            Location = new Point(14, 7)
-        };
-        _lblStatusAi = new Label
-        {
-            Text = _services.Ai.YapilandirildiMi
-                ? "✓  Gemini AI: Hazır"
-                : "ⓘ  Gemini AI: API Anahtarı Bekleniyor (GEMINI_API_KEY veya appsettings.json)",
-            Font = new Font("Segoe UI", 8.5F),
-            AutoSize = true,
-            Location = new Point(300, 7)
-        };
+        _statusBar = new Panel { Dock = DockStyle.Bottom, Height = 28, Padding = new Padding(14, 0, 14, 0) };
+        _lblStatusUser = new Label { Font = new Font("Segoe UI", 8.25F), AutoSize = true, Location = new Point(14, 6) };
+        _lblStatusAi = new Label { Font = new Font("Segoe UI", 8.25F), AutoSize = true, Location = new Point(280, 6) };
         _statusBar.Controls.AddRange([_lblStatusUser, _lblStatusAi]);
 
         // ---- CONTENT CANVAS ----
-        _contentCanvas = new Panel { Dock = DockStyle.Fill, Padding = new Padding(24, 18, 24, 18) };
+        _contentCanvas = new Panel { Dock = DockStyle.Fill, Padding = new Padding(20, 14, 20, 14) };
 
         Controls.Add(_contentCanvas);
         Controls.Add(_sidebar);
@@ -285,6 +276,9 @@ public sealed class MainForm : Form
         Controls.Add(_topBar);
 
         ThemeManager.ThemeChanged += ApplyTheme;
+        Localization.LanguageChanged += ApplyLocalization;
+
+        ApplyLocalization();
         ApplyTheme();
         SayfaGoster("dashboard");
     }
@@ -294,7 +288,7 @@ public sealed class MainForm : Form
         var btn = new Button
         {
             Text = glyph,
-            Width = 38,
+            Width = 36,
             Height = 30,
             FlatStyle = FlatStyle.Flat,
             ForeColor = Color.White,
@@ -321,14 +315,33 @@ public sealed class MainForm : Form
     private void ToggleMaximize() =>
         WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
 
+    private void ApplyLocalization()
+    {
+        Text = Localization.T("app_title");
+        _topTitle.Text = Localization.T("app_title");
+        _lblBrandSub.Text = Localization.T("brand_sub").Replace("&", "&&");
+        _btnThemeToggle.Text = ThemeManager.IsDark ? Localization.T("theme_light") : Localization.T("theme_dark");
+        _lblStatusUser.Text = $"●  {Localization.T("status_user")}: {_services.AktifKullanici?.AdSoyad} ({_services.AktifKullanici?.Rol})";
+        _lblStatusAi.Text = _services.Ai.YapilandirildiMi
+            ? $"✓  {Localization.T("status_ai_ready")}"
+            : $"ⓘ  {Localization.T("status_ai_missing")}";
+
+        foreach (var (lbl, key) in _sectionLabels)
+            lbl.Text = Localization.T(key);
+        foreach (var btn in _navButtons)
+            btn.UpdateText();
+    }
+
     private void ApplyTheme()
     {
         BackColor = ThemeManager.CanvasBack;
         _topBar.BackColor = ThemeManager.HeaderBack;
-        _btnThemeToggle.Text = ThemeManager.IsDark ? "☀ Açık Tema" : "🌙 Koyu Tema";
+        _btnThemeToggle.Text = ThemeManager.IsDark ? Localization.T("theme_light") : Localization.T("theme_dark");
 
         _sidebar.BackColor = ThemeManager.SidebarBack;
         _sidebarDivider.BackColor = ThemeManager.CardBorder;
+        _brandBox.Invalidate();
+        _lblAvatar.BackColor = ThemeManager.Primary;
         _lblBrandTitle.ForeColor = ThemeManager.TextPrimary;
         _lblBrandSub.ForeColor = ThemeManager.TextMuted;
         _profilePanel.BackColor = ThemeManager.SidebarBack;
@@ -341,7 +354,7 @@ public sealed class MainForm : Form
 
         _contentCanvas.BackColor = ThemeManager.CanvasBack;
 
-        foreach (var lbl in _sectionLabels)
+        foreach (var (lbl, _) in _sectionLabels)
             lbl.ForeColor = ThemeManager.TextMuted;
 
         foreach (var btn in _navButtons)
@@ -415,7 +428,10 @@ public sealed class MainForm : Form
     protected override void Dispose(bool disposing)
     {
         if (disposing)
+        {
             ThemeManager.ThemeChanged -= ApplyTheme;
+            Localization.LanguageChanged -= ApplyLocalization;
+        }
         base.Dispose(disposing);
     }
 }
@@ -434,22 +450,30 @@ internal sealed class SidebarNavButton : Control
 {
     public string Key { get; }
     private readonly string _icon;
-    private readonly string _label;
+    private readonly string _textKey;
+    private string _label;
     private bool _active;
     private bool _hover;
 
-    public SidebarNavButton(string icon, string label, string key)
+    public SidebarNavButton(string icon, string textKey, string key)
     {
         Key = key;
         _icon = icon;
-        _label = label;
+        _textKey = textKey;
+        _label = Localization.T(textKey);
         DoubleBuffered = true;
-        Size = new Size(218, 36);
+        Size = new Size(222, 32);
         Margin = new Padding(0, 1, 0, 1);
         Cursor = Cursors.Hand;
 
         MouseEnter += (_, _) => { _hover = true; Invalidate(); };
         MouseLeave += (_, _) => { _hover = false; Invalidate(); };
+    }
+
+    public void UpdateText()
+    {
+        _label = Localization.T(_textKey);
+        Invalidate();
     }
 
     public void UpdateState(bool active)
@@ -472,10 +496,10 @@ internal sealed class SidebarNavButton : Control
         }
 
         var fore = _active ? ThemeManager.NavActiveFore : ThemeManager.TextPrimary;
-        using var iconFont = new Font("Segoe UI Symbol", 10F);
-        using var textFont = new Font("Segoe UI", 9.25F, _active ? FontStyle.Bold : FontStyle.Regular);
+        using var iconFont = new Font("Segoe UI Symbol", 9.5F);
+        using var textFont = new Font("Segoe UI", 9F, _active ? FontStyle.Bold : FontStyle.Regular);
 
-        TextRenderer.DrawText(e.Graphics, _icon, iconFont, new Rectangle(10, 0, 26, Height), fore, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-        TextRenderer.DrawText(e.Graphics, _label, textFont, new Rectangle(40, 0, Width - 46, Height), fore, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        TextRenderer.DrawText(e.Graphics, _icon, iconFont, new Rectangle(8, 0, 26, Height), fore, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        TextRenderer.DrawText(e.Graphics, _label, textFont, new Rectangle(38, 0, Width - 42, Height), fore, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
     }
 }
