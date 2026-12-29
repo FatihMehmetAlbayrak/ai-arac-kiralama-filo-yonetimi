@@ -40,9 +40,10 @@ public sealed class MainForm : Form
         DoubleBuffered = true;
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.CenterScreen;
-        MinimumSize = new Size(1240, 760);
+        MinimumSize = new Size(960, 640);
         Size = new Size(1440, 860);
         Text = "AI Destekli Araç Kiralama ve Filo Yönetim Sistemi";
+        Padding = new Padding(2);
 
         _viewFactories = new Dictionary<string, Func<XtraUserControl>>
         {
@@ -381,6 +382,34 @@ public sealed class MainForm : Form
     {
         if (_contentCanvas.Controls.Count > 0 && _contentCanvas.Controls[0] is IRefreshableView refreshable)
             refreshable.RefreshData();
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        const int WM_NCHITTEST = 0x84;
+        const int HTLEFT = 10, HTRIGHT = 11, HTTOP = 12, HTTOPLEFT = 13,
+                  HTTOPRIGHT = 14, HTBOTTOM = 15, HTBOTTOMLEFT = 16, HTBOTTOMRIGHT = 17;
+        const int grip = 6;
+
+        base.WndProc(ref m);
+
+        if (m.Msg == WM_NCHITTEST && WindowState == FormWindowState.Normal)
+        {
+            var pt = PointToClient(new Point(m.LParam.ToInt32()));
+            bool left = pt.X <= grip;
+            bool right = pt.X >= ClientSize.Width - grip;
+            bool top = pt.Y <= grip;
+            bool bottom = pt.Y >= ClientSize.Height - grip;
+
+            if (left && top) m.Result = (IntPtr)HTTOPLEFT;
+            else if (right && top) m.Result = (IntPtr)HTTOPRIGHT;
+            else if (left && bottom) m.Result = (IntPtr)HTBOTTOMLEFT;
+            else if (right && bottom) m.Result = (IntPtr)HTBOTTOMRIGHT;
+            else if (left) m.Result = (IntPtr)HTLEFT;
+            else if (right) m.Result = (IntPtr)HTRIGHT;
+            else if (top) m.Result = (IntPtr)HTTOP;
+            else if (bottom) m.Result = (IntPtr)HTBOTTOM;
+        }
     }
 
     protected override void Dispose(bool disposing)
