@@ -13,7 +13,7 @@ internal static class Program
         ApplicationConfiguration.Initialize();
         WindowsFormsSettings.EnableFormSkins();
         SkinManager.EnableFormSkins();
-        ThemeManager.ApplyLight();
+        ThemeManager.LoadSavedSettings();
 
         try
         {

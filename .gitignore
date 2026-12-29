@@ -11,6 +11,7 @@ publish/
 ## Secrets & local config (NEVER commit API keys or connection strings!)
 appsettings.json
 appsettings.Local.json
+user_settings.json
 .env
 
 ## Local SQLite databases
