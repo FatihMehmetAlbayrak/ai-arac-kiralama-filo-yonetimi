@@ -217,70 +217,83 @@ public sealed class AracEditForm : XtraForm
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterParent;
-        ClientSize = new Size(440, 445);
+        ClientSize = new Size(460, 540);
+        MinimumSize = new Size(460, 540);
+
+        var bodyPanel = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+        var footerPanel = new Panel { Dock = DockStyle.Bottom, Height = 58, Padding = new Padding(12, 10, 22, 12) };
 
         int y = 18;
-        LabelControl L(string t) => new() { Text = t, Location = new Point(22, y + 4) };
+        LabelControl L(string t) => new() { Text = t, Location = new Point(22, y + 6) };
 
-        _cmbTip = new ComboBoxEdit { Location = new Point(165, y), Width = 245 };
+        _cmbTip = new ComboBoxEdit { Location = new Point(165, y), Width = 255 };
         _cmbTip.Properties.Items.AddRange(["Binek", "SUV", "Ticari", "Elektrikli"]);
         _cmbTip.Properties.TextEditStyle = DevExpress.XtraEditors.Controls.TextEditStyles.DisableTextEditor;
         _cmbTip.EditValue = existing?.AracTipiAdi ?? "Binek";
         _cmbTip.Enabled = existing is null;
-        Controls.AddRange([L("Araç Tipi:"), _cmbTip]); y += 34;
+        bodyPanel.Controls.AddRange([L("Araç Tipi:"), _cmbTip]); y += 38;
 
-        _cmbSube = new LookUpEdit { Location = new Point(165, y), Width = 245 };
+        _cmbSube = new LookUpEdit { Location = new Point(165, y), Width = 255 };
         var subeler = _services.Sube.TumunuGetir();
         _cmbSube.Properties.DataSource = subeler;
         _cmbSube.Properties.DisplayMember = "SubeAdi";
         _cmbSube.Properties.ValueMember = "Id";
         _cmbSube.EditValue = existing?.SubeId ?? subeler.FirstOrDefault()?.Id;
-        Controls.AddRange([L("Şube:"), _cmbSube]); y += 34;
+        bodyPanel.Controls.AddRange([L("Şube:"), _cmbSube]); y += 38;
 
-        _txtPlaka = new TextEdit { Location = new Point(165, y), Width = 245, Text = existing?.Plaka ?? "" };
-        Controls.AddRange([L("Plaka:"), _txtPlaka]); y += 34;
+        _txtPlaka = new TextEdit { Location = new Point(165, y), Width = 255, Text = existing?.Plaka ?? "" };
+        bodyPanel.Controls.AddRange([L("Plaka:"), _txtPlaka]); y += 38;
 
-        _txtMarka = new TextEdit { Location = new Point(165, y), Width = 245, Text = existing?.Marka ?? "" };
-        Controls.AddRange([L("Marka:"), _txtMarka]); y += 34;
+        _txtMarka = new TextEdit { Location = new Point(165, y), Width = 255, Text = existing?.Marka ?? "" };
+        bodyPanel.Controls.AddRange([L("Marka:"), _txtMarka]); y += 38;
 
-        _txtModel = new TextEdit { Location = new Point(165, y), Width = 245, Text = existing?.Model ?? "" };
-        Controls.AddRange([L("Model:"), _txtModel]); y += 34;
+        _txtModel = new TextEdit { Location = new Point(165, y), Width = 255, Text = existing?.Model ?? "" };
+        bodyPanel.Controls.AddRange([L("Model:"), _txtModel]); y += 38;
 
-        _spYil = new SpinEdit { Location = new Point(165, y), Width = 245, EditValue = existing?.Yil ?? DateTime.Now.Year };
+        _spYil = new SpinEdit { Location = new Point(165, y), Width = 255 };
         _spYil.Properties.MinValue = 1995; _spYil.Properties.MaxValue = DateTime.Now.Year + 1; _spYil.Properties.IsFloatValue = false;
-        Controls.AddRange([L("Model Yılı:"), _spYil]); y += 34;
+        _spYil.Value = existing?.Yil ?? DateTime.Now.Year;
+        bodyPanel.Controls.AddRange([L("Model Yılı:"), _spYil]); y += 38;
 
-        _cmbYakit = new ComboBoxEdit { Location = new Point(165, y), Width = 245 };
+        _cmbYakit = new ComboBoxEdit { Location = new Point(165, y), Width = 255 };
         _cmbYakit.Properties.Items.AddRange(Enum.GetNames<YakitTuru>());
         _cmbYakit.EditValue = (existing?.YakitTuru ?? YakitTuru.Benzin).ToString();
-        Controls.AddRange([L("Yakıt Türü:"), _cmbYakit]); y += 34;
+        bodyPanel.Controls.AddRange([L("Yakıt Türü:"), _cmbYakit]); y += 38;
 
-        _cmbVites = new ComboBoxEdit { Location = new Point(165, y), Width = 245 };
+        _cmbVites = new ComboBoxEdit { Location = new Point(165, y), Width = 255 };
         _cmbVites.Properties.Items.AddRange(Enum.GetNames<VitesTuru>());
         _cmbVites.EditValue = (existing?.VitesTuru ?? VitesTuru.Otomatik).ToString();
-        Controls.AddRange([L("Vites Türü:"), _cmbVites]); y += 34;
+        bodyPanel.Controls.AddRange([L("Vites Türü:"), _cmbVites]); y += 38;
 
-        _spUcret = new SpinEdit { Location = new Point(165, y), Width = 245, EditValue = existing?.GunlukBazUcret ?? 1500m };
+        _spUcret = new SpinEdit { Location = new Point(165, y), Width = 255 };
         _spUcret.Properties.MinValue = 0; _spUcret.Properties.MaxValue = 100000;
-        Controls.AddRange([L("Günlük Ücret (₺):"), _spUcret]); y += 34;
+        _spUcret.Value = existing?.GunlukBazUcret ?? 1500m;
+        bodyPanel.Controls.AddRange([L("Günlük Ücret (₺):"), _spUcret]); y += 38;
 
-        _spKm = new SpinEdit { Location = new Point(165, y), Width = 245, EditValue = existing?.GuncelKm ?? 0 };
+        _spKm = new SpinEdit { Location = new Point(165, y), Width = 255 };
         _spKm.Properties.MinValue = 0; _spKm.Properties.MaxValue = 2000000; _spKm.Properties.IsFloatValue = false;
-        Controls.AddRange([L("Güncel KM:"), _spKm]); y += 34;
+        _spKm.Value = existing?.GuncelKm ?? 0;
+        bodyPanel.Controls.AddRange([L("Güncel KM:"), _spKm]); y += 38;
 
-        _spBakimKm = new SpinEdit { Location = new Point(165, y), Width = 245, EditValue = existing?.SonrakiBakimKm ?? 15000 };
+        _spBakimKm = new SpinEdit { Location = new Point(165, y), Width = 255 };
         _spBakimKm.Properties.MinValue = 0; _spBakimKm.Properties.MaxValue = 2000000; _spBakimKm.Properties.IsFloatValue = false;
-        Controls.AddRange([L("Sonraki Bakım KM:"), _spBakimKm]); y += 34;
+        _spBakimKm.Value = existing?.SonrakiBakimKm ?? 15000;
+        bodyPanel.Controls.AddRange([L("Sonraki Bakım KM:"), _spBakimKm]); y += 38;
 
-        _cmbDurum = new ComboBoxEdit { Location = new Point(165, y), Width = 245 };
+        _cmbDurum = new ComboBoxEdit { Location = new Point(165, y), Width = 255 };
         _cmbDurum.Properties.Items.AddRange(Enum.GetNames<AracDurumu>());
         _cmbDurum.EditValue = (existing?.Durum ?? AracDurumu.Musait).ToString();
-        Controls.AddRange([L("Durum:"), _cmbDurum]); y += 44;
+        bodyPanel.Controls.AddRange([L("Durum:"), _cmbDurum]);
 
-        var btnSave = new SimpleButton { Text = "Kaydet", Location = new Point(200, y), Width = 105, Height = 32 };
+        var btnSave = new SimpleButton { Text = "Kaydet", Width = 110, Height = 36, Anchor = AnchorStyles.Right | AnchorStyles.Bottom, Location = new Point(218, 11) };
         btnSave.Click += (_, _) => Kaydet();
-        var btnCancel = new SimpleButton { Text = "İptal", Location = new Point(315, y), Width = 95, Height = 32, DialogResult = DialogResult.Cancel };
-        Controls.AddRange([btnSave, btnCancel]);
+        var btnCancel = new SimpleButton { Text = "İptal", Width = 100, Height = 36, Anchor = AnchorStyles.Right | AnchorStyles.Bottom, Location = new Point(338, 11), DialogResult = DialogResult.Cancel };
+        footerPanel.Controls.AddRange([btnSave, btnCancel]);
+
+        AcceptButton = btnSave;
+        CancelButton = btnCancel;
+        Controls.Add(bodyPanel);
+        Controls.Add(footerPanel);
     }
 
     private void Kaydet()
