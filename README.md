@@ -1,29 +1,56 @@
-# AI Destekli Araç Kiralama ve Filo Yönetim Sistemi
+# FiloAI — AI Destekli Araç Kiralama ve Filo Yönetim Sistemi
 
-Nesne Tabanlı Programlama (2. Sınıf) dönem projesi kapsamında C# ve katmanlı mimari ile geliştirilen masaüstü araç kiralama ve filo yönetim uygulaması.
+Nesne Tabanlı Programlama (2. Sınıf) dönem projesi kapsamında **C# / .NET 10**, **DevExpress WinForms v26.2**, **Entity Framework Core (SQLite)** ve **Google Gemini AI** kullanılarak katmanlı mimari ile geliştirilen masaüstü uygulaması.
+
+## Özellikler
+- **Modern `FiloAI` Arayüzü (DevExpress WinForms v26.2):** Kobalt mavi (`#2563EB`) üst başlık, sade sol navigasyon menüsü, yuvarlatılmış kart tasarımı ve canlı **Açık ↔ Koyu Tema** geçişi (`WXI` Clearness / Darkness).
+- **Dashboard:** KPI kartları, 2 adet `ChartControl` (*Filo Durum Dağılımı* & *Şube Bazlı Araç Dağılımı*) ve yaklaşan bakım/belge uyarıları tablosu.
+- **Araç Filosu & Polimorfizm:** `BinekArac`, `SUV`, `TicariArac`, `ElektrikliArac` tipleri için çok biçimli kira ve depozito hesabı, renkli durum rozetleri, arama/filtreleme, şube transferi, Excel/PDF dışa aktarma.
+- **Müşteri Yönetimi:** `DXErrorProvider` ile canlı doğrulama, TC Kimlik / e-posta / ehliyet süresi kontrolleri.
+- **Kiralama & İleri Tarihli Rezervasyon:** Tarih çakışma engeli, rezervasyon teslimi, dönüşte otomatik **gecikme cezası** ve **KM aşım ücreti** hesabı, **`XtraReport` PDF Kira Sözleşmesi** çıktısı.
+- **Ödeme & Depozito:** Kısmi ödeme takibi, kalan bakiye hesabı ve hasar kesintili depozito iadesi.
+- **Bakım & Belge Uyarıları:** Bakım başlatma/tamamlama (`SonrakiBakimKm` güncelleme) ve sigorta/kasko/muayene bitiş uyarıları + yenileme.
+- **Güvenlik & Kullanıcı Yönetimi:** Rastgele salt + **PBKDF2 (SHA-256)** parola özetleme, rol bazlı erişim (`Admin` / `Personel`).
+- **Google Gemini AI Asistanı:** Doğal dille araç önerisi, filo sağlık analizi, hasar notu özetleme ve SQLite üzerinde kalıcı sorgu geçmişi.
 
 ## Mimari (Katmanlı Yapı)
-- **`AracKiralama.Entities`** — Soyut `Arac` sınıfı, kalıtım (`BinekArac`, `SUV`, `TicariArac`, `ElektrikliArac`), çok biçimli kira/depozito hesabı, kapsülleme, enum'lar ve özel domain exception sınıfları.
-- **`AracKiralama.DataAccess`** — Entity Framework Core + SQLite (`AracKiralamaDbContext`, TPH eşleme), generic `IRepository<T>` / `EfRepository<T>`, başlangıç verileri (`DbInitializer`).
-- **`AracKiralama.AI`** — Google Gemini API (`HttpClient`) entegrasyonu (`IAIAsistanService`, `GeminiAsistanService`).
-- **`AracKiralama.Business`** — Kimlik doğrulama, araç/müşteri/kiralama/rezervasyon/teslim servisleri, gecikme ve km aşım ücreti hesabı, bakım (`BakimService`), ödeme & depozito (`OdemeService`), belge uyarıları (`BelgeUyarisiService`), şube transferi (`SubeService`), AI sorgu geçmişi (`AiSorguService`) ve filo dashboard istatistikleri.
-- **`AracKiralama.ConsoleDemo`** — DevExpress arayüzü kurulmadan önce tüm çekirdek iş mantığının ve veritabanı akışlarının doğrulanması için konsol test projesi.
-- *(Sonraki Aşama)* **`AracKiralama.UI`** — DevExpress WinForms arayüz katmanı (`RibbonForm`, `GridControl`, `ChartControl`, `XtraReport`).
+- **`AracKiralama.Entities`** — Soyut `Arac` sınıfı, alt araç sınıfları, domain modelleri, enum'lar ve özel exception sınıfları.
+- **`AracKiralama.DataAccess`** — EF Core 10 + SQLite (`AracKiralamaDbContext`, TPH eşleme, `InitialCreate` migration), generic `IRepository<T>` / `EfRepository<T>`, `PasswordHasher` (PBKDF2), `DbInitializer`.
+- **`AracKiralama.AI`** — Google Gemini REST API (`HttpClient`) servis katmanı (`IAIAsistanService`, `GeminiAsistanService`).
+- **`AracKiralama.Business`** — Servis katmanı (`AuthService`, `AracService`, `MusteriService`, `KiralamaService`, `BakimService`, `OdemeService`, `BelgeUyarisiService`, `SubeService`, `KullaniciService`, `AiSorguService`, `FiloDashboardService`) ve UI için düz DTO'lar.
+- **`AracKiralama.UI`** — DevExpress WinForms v26.2.3 masaüstü uygulaması (`LoginForm`, `MainForm`, `DashboardView`, tüm CRUD/filo/AI ekranları ve `KiraSozlesmesiReport`).
+- **`AracKiralama.ConsoleDemo`** — Çekirdek iş mantığını etkileşimli menü ve `--auto` moduyla doğrulayan konsol aracı.
 
 ## Kullanılan Teknolojiler
-- C# / .NET 10
-- Visual Studio 2026
-- Entity Framework Core 10 & SQLite
+- C# / .NET 10 & Visual Studio 2026
+- DevExpress WinForms & Reporting (`v26.2.3`)
+- Entity Framework Core `10.0.16` & SQLite
 - Google Gemini API (`HttpClient`)
-- DevExpress WinForms *(30 günlük deneme süresi arayüz aşamasında başlatılacaktır)*
 
-## Güvenlik ve Yapılandırma
-API anahtarları **kesinlikle** repoya yüklenmez:
-1. `appsettings.example.json` dosyasını `appsettings.json` olarak kopyalayın (`.gitignore` ile hariç tutulmuştur) ve kendi `GeminiApiKey` değerinizi yazın.
-2. Alternatif olarak `GEMINI_API_KEY` ortam değişkenini tanımlayabilirsiniz.
+## Demo Giriş Bilgileri
+| Rol | Kullanıcı Adı | Parola |
+|---|---|---|
+| Admin | `admin` | `admin123` |
+| Personel | `personel` | `personel123` |
 
-## Çalıştırma (Çekirdek Demo)
+## Gemini API Anahtarı Ayarlama (Güvenli Kullanım)
+API anahtarları **asla** GitHub reposuna yüklenmez (`.gitignore` ile hariç tutulmuştur):
+1. `appsettings.example.json` dosyasını `appsettings.json` olarak kopyalayıp çalıştırılabilir klasöre (veya proje köküne) koyun ve `GeminiApiKey` alanını doldurun.
+2. Alternatif olarak ortam değişkeni tanımlayın:
+   ```powershell
+   $env:GEMINI_API_KEY="BURAYA_API_ANAHTARINIZ"
+   ```
+
+## Kurulum ve Çalıştırma
 ```powershell
-dotnet build
-dotnet run --project AracKiralama.ConsoleDemo
+dotnet build AracKiralama.slnx
+dotnet run --project AracKiralama.UI
 ```
+*(Etkileşimli konsol doğrulaması için: `dotnet run --project AracKiralama.ConsoleDemo`)*
+
+## Ekran Görüntüleri
+`docs/screenshots/` klasörüne ekran görüntülerini ekleyerek bu bölümden doğrudan görüntüleyebilirsiniz:
+- `dashboard-light.png` — Dashboard (Açık Tema)
+- `dashboard-dark.png` — Dashboard (Koyu Tema)
+- `kullanici-yonetimi.png` — Kullanıcı Yönetimi
+- `gemini-ai.png` — Gemini AI Asistanı
