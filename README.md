@@ -1,3 +1,5 @@
+![FiloAI Banner](docs/assets/filoai-cover.jpg)
+
 # FiloAI — AI Destekli Araç Kiralama ve Filo Yönetim Sistemi
 
 Nesne Tabanlı Programlama (2. Sınıf) dönem projesi kapsamında **C# / .NET 10**, **DevExpress WinForms v26.2**, **Entity Framework Core (SQLite)** ve **Google Gemini AI** kullanılarak katmanlı mimari ile geliştirilen masaüstü uygulaması.
@@ -49,8 +51,15 @@ dotnet run --project AracKiralama.UI
 *(Etkileşimli konsol doğrulaması için: `dotnet run --project AracKiralama.ConsoleDemo`)*
 
 ## Ekran Görüntüleri
-`docs/screenshots/` klasörüne ekran görüntülerini ekleyerek bu bölümden doğrudan görüntüleyebilirsiniz:
-- `dashboard-light.png` — Dashboard (Açık Tema)
-- `dashboard-dark.png` — Dashboard (Koyu Tema)
-- `kullanici-yonetimi.png` — Kullanıcı Yönetimi
-- `gemini-ai.png` — Gemini AI Asistanı
+
+### Dashboard (Açık Tema)
+![Dashboard Açık Tema](docs/screenshots/dashboard-light.png)
+
+### Dashboard (Koyu Tema)
+![Dashboard Koyu Tema](docs/screenshots/dashboard-dark.png)
+
+### Kullanıcı Yönetimi
+![Kullanıcı Yönetimi](docs/screenshots/kullanici-yonetimi.png)
+
+### Gemini AI Asistanı
+![Gemini AI Asistanı](docs/screenshots/gemini-ai.png)

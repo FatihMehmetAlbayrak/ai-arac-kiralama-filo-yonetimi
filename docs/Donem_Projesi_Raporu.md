@@ -1,3 +1,5 @@
+![FiloAI Banner](assets/filoai-cover.jpg)
+
 # Dönem Projesi Raporu — AI Destekli Araç Kiralama ve Filo Yönetim Sistemi (`FiloAI`)
 
 ## 1. Kapak
@@ -93,11 +95,18 @@ classDiagram
 ---
 
 ## 6. Ekran Görüntüleri ile Uygulamanın Tanıtımı
-*(Bu alana `docs/screenshots/` klasörüne ekleyeceğiniz görüntüleri yerleştiriniz.)*
-- `dashboard-light.png` — Dashboard (Açık Tema, KPI kartları ve grafikler)
-- `dashboard-dark.png` — Dashboard (Koyu Tema)
-- `kullanici-yonetimi.png` — Kullanıcı Yönetimi (Modern kart tablo ve rol rozetleri)
-- `gemini-ai.png` — Gemini AI Asistanı (Canlı öneri ve geçmiş sorgular)
+
+### Dashboard (Açık Tema)
+![Dashboard Açık Tema](screenshots/dashboard-light.png)
+
+### Dashboard (Koyu Tema)
+![Dashboard Koyu Tema](screenshots/dashboard-dark.png)
+
+### Kullanıcı Yönetimi
+![Kullanıcı Yönetimi](screenshots/kullanici-yonetimi.png)
+
+### Gemini AI Asistanı
+![Gemini AI Asistanı](screenshots/gemini-ai.png)
 
 ---
 
