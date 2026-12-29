@@ -102,8 +102,12 @@ public sealed class BakimVeBelgelerView : XtraUserControl, IRefreshableView, ITh
             ClientSize = new Size(380, 235)
         };
         var cmbArac = new LookUpEdit { Location = new Point(135, 20), Width = 220 };
-        var araclar = _services.Arac.TumunuGetir();
-        cmbArac.Properties.DataSource = araclar; cmbArac.Properties.DisplayMember = "Plaka"; cmbArac.Properties.ValueMember = "Id";
+        var araclar = _services.Arac.TumunuGetir()
+            .Select(a => new { a.Id, a.Plaka, MarkaModel = $"{a.Marka} {a.Model}" })
+            .ToList();
+        UiHelpers.ConfigureLookUp(cmbArac, araclar, "Id", "Plaka", "Araç seçin...", 280,
+            ("Plaka", "Plaka", 105),
+            ("MarkaModel", "Marka / Model", 175));
         cmbArac.EditValue = araclar.FirstOrDefault()?.Id;
         var cmbTur = new ComboBoxEdit { Location = new Point(135, 56), Width = 220 };
         cmbTur.Properties.Items.AddRange(Enum.GetNames<BakimIslemTuru>());
@@ -153,8 +157,12 @@ public sealed class BakimVeBelgelerView : XtraUserControl, IRefreshableView, ITh
             ClientSize = new Size(380, 225)
         };
         var cmbArac = new LookUpEdit { Location = new Point(135, 20), Width = 220 };
-        var araclar = _services.Arac.TumunuGetir();
-        cmbArac.Properties.DataSource = araclar; cmbArac.Properties.DisplayMember = "Plaka"; cmbArac.Properties.ValueMember = "Id";
+        var araclar = _services.Arac.TumunuGetir()
+            .Select(a => new { a.Id, a.Plaka, MarkaModel = $"{a.Marka} {a.Model}" })
+            .ToList();
+        UiHelpers.ConfigureLookUp(cmbArac, araclar, "Id", "Plaka", "Araç seçin...", 280,
+            ("Plaka", "Plaka", 105),
+            ("MarkaModel", "Marka / Model", 175));
         cmbArac.EditValue = araclar.FirstOrDefault()?.Id;
         var cmbTip = new ComboBoxEdit { Location = new Point(135, 56), Width = 220 };
         cmbTip.Properties.Items.AddRange(Enum.GetNames<BelgeTipi>());

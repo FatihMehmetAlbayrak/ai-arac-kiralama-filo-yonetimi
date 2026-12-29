@@ -77,9 +77,10 @@ public sealed class OdemelerView : XtraUserControl, IRefreshableView, IThemableV
         };
         var cmbK = new LookUpEdit { Location = new Point(140, 20), Width = 215 };
         var kiralamalar = _services.Kiralama.ListeDtoGetir();
-        cmbK.Properties.DataSource = kiralamalar;
-        cmbK.Properties.DisplayMember = "Plaka";
-        cmbK.Properties.ValueMember = "Id";
+        UiHelpers.ConfigureLookUp(cmbK, kiralamalar, "Id", "Plaka", "Kiralama seçin...", 320,
+            ("Plaka", "Plaka", 95),
+            ("MusteriAdSoyad", "Müşteri", 140),
+            ("Durum", "Durum", 85));
         cmbK.EditValue = kiralamalar.FirstOrDefault()?.Id;
 
         var spTutar = new SpinEdit { Location = new Point(140, 56), Width = 215, EditValue = 1000m };
@@ -118,9 +119,10 @@ public sealed class OdemelerView : XtraUserControl, IRefreshableView, IThemableV
         };
         var cmbK = new LookUpEdit { Location = new Point(150, 20), Width = 205 };
         var kiralamalar = _services.Kiralama.ListeDtoGetir().Where(k => k.Durum == "Tamamlandi" && !k.DepozitoIadeEdildi).ToList();
-        cmbK.Properties.DataSource = kiralamalar;
-        cmbK.Properties.DisplayMember = "Plaka";
-        cmbK.Properties.ValueMember = "Id";
+        UiHelpers.ConfigureLookUp(cmbK, kiralamalar, "Id", "Plaka", "Kiralama seçin...", 320,
+            ("Plaka", "Plaka", 95),
+            ("MusteriAdSoyad", "Müşteri", 140),
+            ("Durum", "Durum", 85));
         cmbK.EditValue = kiralamalar.FirstOrDefault()?.Id;
 
         var spKesinti = new SpinEdit { Location = new Point(150, 56), Width = 205, EditValue = 0m };

@@ -253,6 +253,32 @@ public static class UiHelpers
         }
     }
 
+    public static void ConfigureLookUp(
+        LookUpEdit lookUp,
+        object dataSource,
+        string valueMember,
+        string displayMember,
+        string nullText,
+        int popupWidth,
+        params (string Field, string Caption, int Width)[] columns)
+    {
+        lookUp.Properties.Columns.Clear();
+        lookUp.Properties.DataSource = dataSource;
+        lookUp.Properties.ValueMember = valueMember;
+        lookUp.Properties.DisplayMember = displayMember;
+        lookUp.Properties.NullText = nullText;
+        lookUp.Properties.ShowFooter = false;
+        lookUp.Properties.ShowHeader = columns.Length > 1;
+        lookUp.Properties.ShowLines = false;
+        lookUp.Properties.TextEditStyle = DevExpress.XtraEditors.Controls.TextEditStyles.DisableTextEditor;
+        lookUp.Properties.BestFitMode = DevExpress.XtraEditors.Controls.BestFitMode.BestFitResizePopup;
+        lookUp.Properties.PopupWidth = popupWidth;
+        foreach (var (field, caption, width) in columns)
+        {
+            lookUp.Properties.Columns.Add(new DevExpress.XtraEditors.Controls.LookUpColumnInfo(field, caption, width));
+        }
+    }
+
     public static void ShowError(string message, string title = "Hata") =>
         XtraMessageBox.Show(message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
 

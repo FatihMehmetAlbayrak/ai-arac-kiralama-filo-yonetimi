@@ -157,18 +157,23 @@ public sealed class KiralamaOlusturForm : XtraForm
         LabelControl L(string t) => new() { Text = t, Location = new Point(22, y + 4) };
 
         _cmbArac = new LookUpEdit { Location = new Point(165, y), Width = 260 };
-        var araclar = _services.Arac.TumunuGetir();
-        _cmbArac.Properties.DataSource = araclar;
-        _cmbArac.Properties.DisplayMember = "Plaka";
-        _cmbArac.Properties.ValueMember = "Id";
+        var araclar = _services.Arac.TumunuGetir()
+            .Select(a => new { a.Id, a.Plaka, MarkaModel = $"{a.Marka} {a.Model}", GunlukUcret = $"{a.GunlukBazUcret:N0} ₺" })
+            .ToList();
+        UiHelpers.ConfigureLookUp(_cmbArac, araclar, "Id", "Plaka", "Araç seçin...", 340,
+            ("Plaka", "Plaka", 100),
+            ("MarkaModel", "Marka / Model", 160),
+            ("GunlukUcret", "Günlük", 80));
         _cmbArac.EditValue = araclar.FirstOrDefault()?.Id;
         Controls.AddRange([L("Araç:"), _cmbArac]); y += 34;
 
         _cmbMusteri = new LookUpEdit { Location = new Point(165, y), Width = 260 };
-        var musteriler = _services.Musteri.TumunuGetir();
-        _cmbMusteri.Properties.DataSource = musteriler;
-        _cmbMusteri.Properties.DisplayMember = "AdSoyad";
-        _cmbMusteri.Properties.ValueMember = "Id";
+        var musteriler = _services.Musteri.TumunuGetir()
+            .Select(m => new { m.Id, m.AdSoyad, m.Telefon })
+            .ToList();
+        UiHelpers.ConfigureLookUp(_cmbMusteri, musteriler, "Id", "AdSoyad", "Müşteri seçin...", 300,
+            ("AdSoyad", "Ad Soyad", 180),
+            ("Telefon", "Telefon", 120));
         _cmbMusteri.EditValue = musteriler.FirstOrDefault()?.Id;
         Controls.AddRange([L("Müşteri:"), _cmbMusteri]); y += 34;
 

@@ -159,9 +159,12 @@ public sealed class AraclarView : XtraUserControl, IRefreshableView, IThemableVi
             ClientSize = new Size(340, 140)
         };
         var cmb = new LookUpEdit { Location = new Point(20, 42), Width = 300 };
-        cmb.Properties.DataSource = _services.Sube.TumunuGetir();
-        cmb.Properties.DisplayMember = "SubeAdi";
-        cmb.Properties.ValueMember = "Id";
+        var subeler = _services.Sube.TumunuGetir()
+            .Select(s => new { s.Id, s.SubeAdi, s.Sehir })
+            .ToList();
+        UiHelpers.ConfigureLookUp(cmb, subeler, "Id", "SubeAdi", "Şube seçin...", 300,
+            ("SubeAdi", "Şube Adı", 190),
+            ("Sehir", "Şehir", 110));
         var btnOk = new SimpleButton { Text = "Transfer Et", Location = new Point(120, 86), Width = 100, DialogResult = DialogResult.OK };
         var btnCancel = new SimpleButton { Text = "İptal", Location = new Point(230, 86), Width = 90, DialogResult = DialogResult.Cancel };
         dlg.Controls.AddRange([new LabelControl { Text = "Hedef Şube:", Location = new Point(20, 20) }, cmb, btnOk, btnCancel]);
@@ -234,10 +237,12 @@ public sealed class AracEditForm : XtraForm
         bodyPanel.Controls.AddRange([L("Araç Tipi:"), _cmbTip]); y += 38;
 
         _cmbSube = new LookUpEdit { Location = new Point(165, y), Width = 255 };
-        var subeler = _services.Sube.TumunuGetir();
-        _cmbSube.Properties.DataSource = subeler;
-        _cmbSube.Properties.DisplayMember = "SubeAdi";
-        _cmbSube.Properties.ValueMember = "Id";
+        var subeler = _services.Sube.TumunuGetir()
+            .Select(s => new { s.Id, s.SubeAdi, s.Sehir })
+            .ToList();
+        UiHelpers.ConfigureLookUp(_cmbSube, subeler, "Id", "SubeAdi", "Şube seçin...", 280,
+            ("SubeAdi", "Şube Adı", 175),
+            ("Sehir", "Şehir", 105));
         _cmbSube.EditValue = existing?.SubeId ?? subeler.FirstOrDefault()?.Id;
         bodyPanel.Controls.AddRange([L("Şube:"), _cmbSube]); y += 38;
 
