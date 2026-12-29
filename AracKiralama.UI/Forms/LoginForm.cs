@@ -8,72 +8,73 @@ public sealed class LoginForm : XtraForm
     private readonly AppServices _services;
     private readonly TextEdit _txtKullanici;
     private readonly TextEdit _txtParola;
-    private readonly SimpleButton _btnGiris;
+    private readonly Button _btnGiris;
 
     public LoginForm(AppServices services)
     {
         _services = services;
 
-        Text = "Giriş — AI Araç Kiralama ve Filo Yönetim Sistemi";
+        Text = "Giriş — FiloAI";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(440, 310);
+        ClientSize = new Size(450, 360);
+        BackColor = ThemeManager.CanvasBack;
 
-        var lblTitle = new LabelControl
+        var topAccent = new Panel { Dock = DockStyle.Top, Height = 82, BackColor = ThemeManager.Primary };
+        var lblBrand = new Label
         {
-            Text = "AI Destekli Araç Kiralama\nve Filo Yönetim Sistemi",
-            Location = new Point(30, 22),
-            AutoSizeMode = LabelAutoSizeMode.Vertical,
-            Width = 380
+            Text = "FiloAI",
+            Font = new Font("Segoe UI", 19F, FontStyle.Bold),
+            ForeColor = Color.White,
+            Location = new Point(26, 14),
+            AutoSize = true
         };
-        lblTitle.Appearance.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
-
-        var lblSub = new LabelControl
+        var lblBrandSub = new Label
         {
-            Text = "Devam etmek için kullanıcı bilgilerinizle giriş yapın.",
-            Location = new Point(30, 82),
-            AutoSizeMode = LabelAutoSizeMode.Horizontal
+            Text = "AI Destekli Araç Kiralama ve Filo Yönetim Sistemi",
+            Font = new Font("Segoe UI", 9.25F),
+            ForeColor = Color.FromArgb(219, 234, 254),
+            Location = new Point(28, 50),
+            AutoSize = true
         };
+        topAccent.Controls.AddRange([lblBrand, lblBrandSub]);
 
-        var lblUser = new LabelControl { Text = "Kullanıcı Adı:", Location = new Point(30, 120) };
-        _txtKullanici = new TextEdit { Location = new Point(30, 140), Width = 380, Text = "admin" };
+        var card = new RoundedCardPanel { Location = new Point(24, 102), Size = new Size(402, 210), Padding = new Padding(18) };
 
-        var lblPass = new LabelControl { Text = "Parola:", Location = new Point(30, 178) };
-        _txtParola = new TextEdit { Location = new Point(30, 198), Width = 380, Text = "admin123" };
+        var lblUser = new Label { Text = "Kullanıcı Adı", Font = new Font("Segoe UI", 9F, FontStyle.Bold), ForeColor = ThemeManager.TextPrimary, Location = new Point(20, 18), AutoSize = true };
+        _txtKullanici = new TextEdit { Location = new Point(20, 38), Width = 362, Text = "admin", Font = new Font("Segoe UI", 10F) };
+
+        var lblPass = new Label { Text = "Parola", Font = new Font("Segoe UI", 9F, FontStyle.Bold), ForeColor = ThemeManager.TextPrimary, Location = new Point(20, 78), AutoSize = true };
+        _txtParola = new TextEdit { Location = new Point(20, 98), Width = 362, Text = "admin123", Font = new Font("Segoe UI", 10F) };
         _txtParola.Properties.UseSystemPasswordChar = true;
 
-        _btnGiris = new SimpleButton
-        {
-            Text = "Giriş Yap",
-            Location = new Point(30, 240),
-            Width = 260,
-            Height = 36
-        };
+        _btnGiris = UiHelpers.CreatePrimaryButton("Giriş Yap", 242);
+        _btnGiris.Location = new Point(20, 148);
+        _btnGiris.Height = 38;
         _btnGiris.Click += (_, _) => GirisYap();
 
-        var btnIptal = new SimpleButton
-        {
-            Text = "Çıkış",
-            Location = new Point(300, 240),
-            Width = 110,
-            Height = 36,
-            DialogResult = DialogResult.Cancel
-        };
+        var btnIptal = UiHelpers.CreateOutlineButton("Çıkış", 110);
+        btnIptal.Location = new Point(272, 148);
+        btnIptal.Height = 38;
+        btnIptal.DialogResult = DialogResult.Cancel;
 
-        var lblHint = new LabelControl
+        card.Controls.AddRange([lblUser, _txtKullanici, lblPass, _txtParola, _btnGiris, btnIptal]);
+
+        var lblHint = new Label
         {
-            Text = "Demo hesaplar: admin / admin123  |  personel / personel123",
-            Location = new Point(30, 284),
-            AutoSizeMode = LabelAutoSizeMode.Horizontal
+            Text = "Demo hesaplar: admin / admin123   |   personel / personel123",
+            Location = new Point(24, 326),
+            AutoSize = true,
+            Font = new Font("Segoe UI", 8.5F),
+            ForeColor = ThemeManager.TextMuted
         };
-        lblHint.Appearance.ForeColor = Color.DimGray;
 
         AcceptButton = _btnGiris;
         CancelButton = btnIptal;
 
-        Controls.AddRange([lblTitle, lblSub, lblUser, _txtKullanici, lblPass, _txtParola, _btnGiris, btnIptal, lblHint]);
+        Controls.AddRange([topAccent, card, lblHint]);
     }
 
     private void GirisYap()

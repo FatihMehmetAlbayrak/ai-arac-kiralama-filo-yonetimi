@@ -28,13 +28,15 @@ public sealed class MusterilerView : XtraUserControl, IRefreshableView, IThemabl
         var left = new FlowLayoutPanel { Dock = DockStyle.Left, AutoSize = true, WrapContents = false };
         var btnEkle = UiHelpers.CreatePrimaryButton("+ Yeni Müşteri", 136);
         btnEkle.Click += (_, _) => { using var f = new MusteriEditForm(_services); if (f.ShowDialog(this) == DialogResult.OK) RefreshData(); };
+        var btnDuzenle = UiHelpers.CreateOutlineButton("Düzenle", 92);
+        btnDuzenle.Click += (_, _) => MusteriDuzenle();
         var btnSil = UiHelpers.CreateOutlineButton("Sil", 78, danger: true);
         btnSil.Click += (_, _) => MusteriSil();
-        left.Controls.AddRange([btnEkle, btnSil]);
+        left.Controls.AddRange([btnEkle, btnDuzenle, btnSil]);
 
         var right = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, WrapContents = false };
         var btnExcel = UiHelpers.CreateOutlineButton("Excel", 82);
-        btnExcel.Click += (_, _) => UiHelpers.ExportGrid(_grid, "musteriler.xlsx");
+        btnExcel.Click += (_, _) => UiHelpers.ExportGrid(_grid!, "musteriler.xlsx");
         right.Controls.Add(btnExcel);
         _toolbar.Controls.Add(left);
         _toolbar.Controls.Add(right);
@@ -80,6 +82,17 @@ public sealed class MusterilerView : XtraUserControl, IRefreshableView, IThemabl
         _view.BestFitColumns();
     }
 
+    private void MusteriDuzenle()
+    {
+        var id = UiHelpers.GetSelectedIntId(_view);
+        if (id is null) { UiHelpers.ShowInfo("Lütfen düzenlenecek müşteriyi seçin."); return; }
+        var musteri = _services.Musteri.TumunuGetir().FirstOrDefault(m => m.Id == id.Value);
+        if (musteri is null) return;
+
+        using var f = new MusteriEditForm(_services, musteri);
+        if (f.ShowDialog(this) == DialogResult.OK) RefreshData();
+    }
+
     private void MusteriSil()
     {
         var id = UiHelpers.GetSelectedIntId(_view);
@@ -93,15 +106,17 @@ public sealed class MusterilerView : XtraUserControl, IRefreshableView, IThemabl
 public sealed class MusteriEditForm : XtraForm
 {
     private readonly AppServices _services;
+    private readonly Musteri? _existing;
     private readonly DXErrorProvider _errorProvider = new();
     private readonly TextEdit _txtAd, _txtTc, _txtTel, _txtEmail, _txtSinif;
     private readonly DateEdit _dtEhliyet;
     private readonly ComboBoxEdit _cmbSegment;
 
-    public MusteriEditForm(AppServices services)
+    public MusteriEditForm(AppServices services, Musteri? existing = null)
     {
         _services = services;
-        Text = "Yeni Müşteri Ekle";
+        _existing = existing;
+        Text = existing is null ? "Yeni Müşteri Ekle" : $"Müşteri Düzenle ({existing.AdSoyad})";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
@@ -110,15 +125,15 @@ public sealed class MusteriEditForm : XtraForm
 
         int y = 18;
         LabelControl L(string t) => new() { Text = t, Location = new Point(22, y + 4) };
-        _txtAd = new TextEdit { Location = new Point(155, y), Width = 240 }; Controls.AddRange([L("Ad Soyad:"), _txtAd]); y += 34;
-        _txtTc = new TextEdit { Location = new Point(155, y), Width = 240 }; Controls.AddRange([L("TC Kimlik No:"), _txtTc]); y += 34;
-        _txtTel = new TextEdit { Location = new Point(155, y), Width = 240 }; Controls.AddRange([L("Telefon:"), _txtTel]); y += 34;
-        _txtEmail = new TextEdit { Location = new Point(155, y), Width = 240 }; Controls.AddRange([L("E-posta:"), _txtEmail]); y += 34;
-        _txtSinif = new TextEdit { Location = new Point(155, y), Width = 240, Text = "B" }; Controls.AddRange([L("Ehliyet Sınıfı:"), _txtSinif]); y += 34;
-        _dtEhliyet = new DateEdit { Location = new Point(155, y), Width = 240, DateTime = DateTime.Today.AddYears(-3) }; Controls.AddRange([L("Ehliyet Tarihi:"), _dtEhliyet]); y += 34;
+        _txtAd = new TextEdit { Location = new Point(155, y), Width = 240, Text = existing?.AdSoyad ?? "" }; Controls.AddRange([L("Ad Soyad:"), _txtAd]); y += 34;
+        _txtTc = new TextEdit { Location = new Point(155, y), Width = 240, Text = existing?.TcKimlikNo ?? "" }; Controls.AddRange([L("TC Kimlik No:"), _txtTc]); y += 34;
+        _txtTel = new TextEdit { Location = new Point(155, y), Width = 240, Text = existing?.Telefon ?? "" }; Controls.AddRange([L("Telefon:"), _txtTel]); y += 34;
+        _txtEmail = new TextEdit { Location = new Point(155, y), Width = 240, Text = existing?.Email ?? "" }; Controls.AddRange([L("E-posta:"), _txtEmail]); y += 34;
+        _txtSinif = new TextEdit { Location = new Point(155, y), Width = 240, Text = existing?.EhliyetSinifi ?? "B" }; Controls.AddRange([L("Ehliyet Sınıfı:"), _txtSinif]); y += 34;
+        _dtEhliyet = new DateEdit { Location = new Point(155, y), Width = 240, DateTime = existing?.EhliyetTarihi ?? DateTime.Today.AddYears(-3) }; Controls.AddRange([L("Ehliyet Tarihi:"), _dtEhliyet]); y += 34;
         _cmbSegment = new ComboBoxEdit { Location = new Point(155, y), Width = 240 };
         _cmbSegment.Properties.Items.AddRange(Enum.GetNames<MusteriSegmenti>());
-        _cmbSegment.EditValue = MusteriSegmenti.Bireysel.ToString();
+        _cmbSegment.EditValue = (existing?.MusteriSegmenti ?? MusteriSegmenti.Bireysel).ToString();
         Controls.AddRange([L("Segment:"), _cmbSegment]); y += 44;
 
         var btnSave = new SimpleButton { Text = "Kaydet", Location = new Point(195, y), Width = 100, Height = 32 };
@@ -138,16 +153,20 @@ public sealed class MusteriEditForm : XtraForm
 
         try
         {
-            _services.Musteri.Ekle(new Musteri
-            {
-                AdSoyad = _txtAd.Text,
-                TcKimlikNo = _txtTc.Text,
-                Telefon = _txtTel.Text.Trim(),
-                Email = _txtEmail.Text,
-                EhliyetSinifi = _txtSinif.Text.Trim(),
-                EhliyetTarihi = _dtEhliyet.DateTime.Date,
-                MusteriSegmenti = Enum.Parse<MusteriSegmenti>(_cmbSegment.Text)
-            });
+            var target = _existing ?? new Musteri();
+            target.AdSoyad = _txtAd.Text;
+            target.TcKimlikNo = _txtTc.Text;
+            target.Telefon = _txtTel.Text.Trim();
+            target.Email = _txtEmail.Text;
+            target.EhliyetSinifi = _txtSinif.Text.Trim();
+            target.EhliyetTarihi = _dtEhliyet.DateTime.Date;
+            target.MusteriSegmenti = Enum.Parse<MusteriSegmenti>(_cmbSegment.Text);
+
+            if (_existing is null)
+                _services.Musteri.Ekle(target);
+            else
+                _services.Musteri.Guncelle(target);
+
             DialogResult = DialogResult.OK;
             Close();
         }
