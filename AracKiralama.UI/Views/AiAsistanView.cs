@@ -36,11 +36,11 @@ public sealed class AiAsistanView : XtraUserControl, IRefreshableView, IThemable
             Text = "4 kişilik aile için geniş bagajlı, ekonomik ve otomatik vites bir araç önerir misin?"
         };
         var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 44, WrapContents = false, Padding = new Padding(0, 8, 0, 0) };
-        var btnOner = UiHelpers.CreatePrimaryButton("✦ Araç Öner", 126);
+        var btnOner = UiHelpers.CreatePrimaryButton("✦ Araç Öner", 130);
         btnOner.Click += async (_, _) => await CalistirAsync(AiOzellikTipi.Oneri);
-        var btnAnaliz = UiHelpers.CreateOutlineButton("Filo Sağlık Analizi", 148);
+        var btnAnaliz = UiHelpers.CreateOutlineButton("Filo Sağlık Analizi", 156);
         btnAnaliz.Click += async (_, _) => await CalistirAsync(AiOzellikTipi.FiloAnalizi);
-        var btnOzet = UiHelpers.CreateOutlineButton("Hasar Notu Özetle", 144);
+        var btnOzet = UiHelpers.CreateOutlineButton("Hasar Notu Özetle", 164);
         btnOzet.Click += async (_, _) => await CalistirAsync(AiOzellikTipi.Ozet);
         _lblStatus = new Label
         {

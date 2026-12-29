@@ -145,7 +145,7 @@ public sealed class MainForm : Form
         };
         _lblBrandSub = new Label
         {
-            Text = "Araç Kiralama & Filo Yönetimi",
+            Text = "Araç Kiralama && Filo Yönetimi",
             Font = new Font("Segoe UI", 8F),
             Location = new Point(69, 41),
             AutoSize = true
@@ -447,6 +447,6 @@ internal sealed class SidebarNavButton : Control
         using var textFont = new Font("Segoe UI", 9.25F, _active ? FontStyle.Bold : FontStyle.Regular);
 
         TextRenderer.DrawText(e.Graphics, _icon, iconFont, new Rectangle(10, 0, 26, Height), fore, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-        TextRenderer.DrawText(e.Graphics, _label, textFont, new Rectangle(40, 0, Width - 46, Height), fore, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+        TextRenderer.DrawText(e.Graphics, _label, textFont, new Rectangle(40, 0, Width - 46, Height), fore, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
     }
 }
